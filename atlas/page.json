@@ -38,21 +38,23 @@
   "changes": {
     "fileCounts": {
       "added": 0,
-      "changed": 4,
+      "assigned": 0,
+      "changed": 3,
       "moved": 0,
       "parts": 2,
-      "removed": 0
+      "removed": 0,
+      "unassigned": 0
     },
     "items": [
       {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-10-15; 4 files changed content.",
+        "sentence": "Nothing structural changed since 2026-11-11; 3 files changed content.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "82f20f218c31b3fbd6ca2f9cdd017caa25e1d9a2",
-      "generatedAt": "2026-10-15T02:51:11.565Z"
+      "commit": "d53570145523a66e5b4c3076346fd6d1157ae3b4",
+      "generatedAt": "2026-11-11T22:18:56.958Z"
     },
     "unchanged": true
   },
@@ -78,7 +80,7 @@
     "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "d53570145523a66e5b4c3076346fd6d1157ae3b4",
+  "commit": "eb1e7fbeba57ea620fbce12fed130b6a347b2cc0",
   "defaultBranch": "main",
   "derived": "10 parts, mostly Python (33 files), JavaScript (3), CSS (2), TypeScript (2) and Astro (1). Work enters through 10 doors; the busiest is CI, which reaches 3 parts. It publishes to PyPI, gpu-container to npm, and a container image. It deploys a site to GitHub Pages. People run gpu-container, gpu-container-concentration, gpu-container-plan, gpu-container-profile, gpu-container-receipt and gpu-container-watchdog.",
   "doors": [
@@ -395,9 +397,9 @@
       "to": "gpu_container"
     }
   ],
-  "engine": "1.26.0",
+  "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-11-11T22:18:56.958Z",
+  "generatedAt": "2026-12-05T18:16:53.819Z",
   "limits": [
     "2 imports could not be resolved: `.claude/hooks/pre-tool-use.mjs` imports `../../E:/AI/role-os/src/hooks.mjs`, which is not in this repository; `gpu_container/__main__.py` imports a path built at run time.",
     "4 writes and 5 reads use paths built at run time and are not named here.",
