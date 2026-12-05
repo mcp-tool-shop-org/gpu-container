@@ -1,14 +1,14 @@
 # gpu-container: how it works
 
-Mapped at 2026-11-11 from commit d535701 by Atlas 1.26.0.
+Mapped at 2026-12-05 from commit eb1e7fb by Atlas 1.28.0.
 
 ## What this is
 
 10 parts, mostly Python (33 files), JavaScript (3), CSS (2), TypeScript (2) and Astro (1). Work enters through 10 doors; the busiest is CI, which reaches 3 parts. It publishes to PyPI, gpu-container to npm, and a container image. It deploys a site to GitHub Pages. People run gpu-container, gpu-container-concentration, gpu-container-plan, gpu-container-profile, gpu-container-receipt and gpu-container-watchdog.
 
-## What changed since 2026-10-15 (82f20f2)
+## What changed since 2026-11-11 (d535701)
 
-Nothing structural changed since 2026-10-15; 4 files changed content.
+Nothing structural changed since 2026-11-11; 3 files changed content.
 
 ## What comes in
 
@@ -83,7 +83,7 @@ Nothing in this repository writes to a tracked place this map can see.
 
 ## Hand-authored
 
-People write .claude/, .github/, assets/, docs/, the repository root and site/; 4 writes with paths built at run time may land here.
+People write .claude/, .github/, docs/, the repository root and site/. The data in assets/ is written by no code this map names; 4 writes with paths built at run time may land here.
 
 ## Where to start
 
