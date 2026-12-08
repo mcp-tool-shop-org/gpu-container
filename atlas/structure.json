@@ -57,16 +57,24 @@
       "externals": 0,
       "files": [
         {
-          "hash": "16a79abc0a9a83b97df688e98bb6872cc20a220b181ccdfdac979aa55c2478ec",
+          "hash": "ae6a128e176e64a4b9288dbce8ebc60bf8e160b0e04e30b225b6d0c462e6ae64",
+          "path": ".github/dependabot.yml"
+        },
+        {
+          "hash": "3c1677dc28344fe986e166daf13ec2624c02e8755ee6aebda6eb342a53de0856",
           "path": ".github/workflows/ci.yml"
         },
         {
-          "hash": "fd0815a312ec2eb7af64d25a2391a25bb0fa28fb167fda9dc11fddd4720922bc",
+          "hash": "05cb95ce57e68652b905092ffabdeadc887a85e171d3fbd202cea7ab1342ecd0",
           "path": ".github/workflows/pages.yml"
         },
         {
-          "hash": "dfec550f9b55758ee069ab38afa3b72367c9f22d9392b3ba2d779a8ab411557c",
+          "hash": "bb13f998fe6bfd5a9fb5e97f4c758a9658fbb566f4c95437496129c30cac57d3",
           "path": ".github/workflows/release.yml"
+        },
+        {
+          "hash": "f7581003487221c95c60f6ee62904504ac471ee5f096de86018fe0cf5204979b",
+          "path": ".github/workflows/scorecard.yml"
         }
       ],
       "globs": [
@@ -164,6 +172,81 @@
       "unresolvedSites": 0
     },
     {
+      "dynamicReads": 0,
+      "dynamicSpawns": 0,
+      "dynamicSpawnsInTests": 0,
+      "dynamicWrites": 0,
+      "entryPoints": [],
+      "externals": 0,
+      "files": [
+        {
+          "hash": "308cc029d4b21185cfbb751fd01663c4b76ef568d353ed16ef9c174efa3de27f",
+          "noStatements": true,
+          "path": "fuzz/__init__.py"
+        },
+        {
+          "exports": [
+            "TestOneInput",
+            "main"
+          ],
+          "failurePaths": [
+            {
+              "kind": "except",
+              "line": 19
+            },
+            {
+              "in": "_try_json",
+              "kind": "except",
+              "line": 80
+            },
+            {
+              "in": "main",
+              "kind": "raise",
+              "line": 209
+            }
+          ],
+          "hash": "a7ddf26706bf10d28e248f7a280edea61d0919b32960f65095e10908c01fb1e2",
+          "importOrder": [
+            "gpu_container/__init__.py",
+            "gpu_container/__main__.py",
+            "gpu_container/errors.py",
+            "gpu_container/watchdog.py",
+            "gpu_container/planner/__init__.py",
+            "gpu_container/planner/activation.py",
+            "gpu_container/planner/receipt.py",
+            "gpu_container/profiler/__init__.py",
+            "gpu_container/profiler/model.py",
+            "gpu_container/profiler/schema.py"
+          ],
+          "importsFiles": [
+            "gpu_container/__init__.py",
+            "gpu_container/__main__.py",
+            "gpu_container/errors.py",
+            "gpu_container/planner/__init__.py",
+            "gpu_container/planner/activation.py",
+            "gpu_container/planner/receipt.py",
+            "gpu_container/profiler/__init__.py",
+            "gpu_container/profiler/model.py",
+            "gpu_container/profiler/schema.py",
+            "gpu_container/watchdog.py"
+          ],
+          "path": "fuzz/fuzz_gpu_container.py"
+        }
+      ],
+      "globs": [
+        "fuzz/**"
+      ],
+      "importConfidence": "full",
+      "name": "fuzz",
+      "origin": "authored",
+      "role": "code",
+      "testRunners": [
+        "pytest"
+      ],
+      "testedBy": 1,
+      "unresolvedSites": 0
+    },
+    {
       "dynamicReads": 3,
       "dynamicSpawns": 0,
       "dynamicSpawnsInTests": 0,
@@ -192,10 +275,10 @@
           "failurePaths": [
             {
               "kind": "raise",
-              "line": 63
+              "line": 62
             }
           ],
-          "hash": "bec7a4c4cc4b40e72ba63e649e334ddaf7613ab12d08c5f25a5aaf4efda25c06",
+          "hash": "83c8b7f8aeff1773d29c4cd0fc4ea31752de4caf4cc7bc813fd6fe2218f72310",
           "importsFiles": [
             "gpu_container/__init__.py"
           ],
@@ -205,7 +288,7 @@
               "calls": [
                 {
                   "branch": "argv[0] in (\"-V\", \"--version\")",
-                  "line": 51,
+                  "line": 50,
                   "name": "__version__",
                   "passed": true,
                   "target": {
@@ -246,7 +329,7 @@
               "line": 69
             }
           ],
-          "hash": "604517138bd85e9d92b5ebf27fb9b75376dfa02d1b954d6bf9f5341f0eb36b9e",
+          "hash": "cf09ebd5e580935da02014e1ef43aa2ff399c1b358a8b95557ef859dad552ef5",
           "path": "gpu_container/errors.py"
         },
         {
@@ -266,12 +349,52 @@
           ],
           "failurePaths": [
             {
+              "in": "from_dict",
+              "kind": "raise",
+              "line": 82
+            },
+            {
+              "in": "from_dict",
+              "kind": "raise",
+              "line": 88
+            },
+            {
+              "in": "from_dict",
+              "kind": "raise",
+              "line": 90
+            },
+            {
+              "in": "from_dict",
+              "kind": "raise",
+              "line": 93
+            },
+            {
+              "in": "from_dict",
+              "kind": "raise",
+              "line": 102
+            },
+            {
+              "in": "from_dict",
+              "kind": "raise",
+              "line": 106
+            },
+            {
+              "in": "from_dict",
+              "kind": "except",
+              "line": 115
+            },
+            {
+              "in": "from_dict",
+              "kind": "raise",
+              "line": 116
+            },
+            {
               "in": "load_trace",
               "kind": "except",
-              "line": 224
+              "line": 266
             }
           ],
-          "hash": "4b7a968c4749a6210f4d49c828e7125b2f359b33b9c7d6991f2485e5cdb609cb",
+          "hash": "ba453d402d6d0ce1d84e48d082b93be7a8377bddbdef63ce1010d2d0c687ba4e",
           "path": "gpu_container/planner/activation.py"
         },
         {
@@ -280,17 +403,37 @@
           ],
           "failurePaths": [
             {
-              "in": "_load_points_file",
-              "kind": "except",
-              "line": 141
+              "in": "from_dict",
+              "kind": "raise",
+              "line": 107
+            },
+            {
+              "in": "from_dict",
+              "kind": "raise",
+              "line": 111
+            },
+            {
+              "in": "from_dict",
+              "kind": "raise",
+              "line": 115
+            },
+            {
+              "in": "from_dict",
+              "kind": "raise",
+              "line": 119
             },
             {
               "in": "_load_points_file",
               "kind": "except",
-              "line": 149
+              "line": 174
+            },
+            {
+              "in": "_load_points_file",
+              "kind": "except",
+              "line": 182
             }
           ],
-          "hash": "038acb7b54f4c251ff5d0de4ab6ad533cea90f5bff8e47e35c2010e5951c633c",
+          "hash": "619ec16313ca04f6d91deae67b5ce34fac30d2f11db451db6d96b3bd4de0a5a1",
           "path": "gpu_container/planner/calibration.py"
         },
         {
@@ -307,44 +450,39 @@
             {
               "in": "_main",
               "kind": "except",
-              "line": 26
-            },
-            {
-              "in": "_main",
-              "kind": "except",
-              "line": 54
+              "line": 52
             },
             {
               "in": "_main",
               "kind": "raise",
+              "line": 53
+            },
+            {
+              "in": "_main",
+              "kind": "except",
               "line": 55
             },
             {
               "in": "_main",
-              "kind": "except",
-              "line": 57
-            },
-            {
-              "in": "_main",
               "kind": "raise",
-              "line": 58
+              "line": 56
             },
             {
               "in": "_main",
               "kind": "except",
-              "line": 65
+              "line": 63
             },
             {
               "in": "_main",
               "kind": "raise",
-              "line": 66
+              "line": 64
             },
             {
               "kind": "raise",
-              "line": 101
+              "line": 99
             }
           ],
-          "hash": "beb1aa4588384ed9f11514bdd9999422f0d76e4ba3ef095c86c01a6ad0dc5c6f",
+          "hash": "af67f064aacc90a012da6b84aa3a5e9eb6ab1498b6eb7095d61e923d2dd9271d",
           "importsFiles": [
             "gpu_container/errors.py",
             "gpu_container/planner/calibration.py",
@@ -358,42 +496,42 @@
             {
               "calls": [
                 {
-                  "line": 53,
+                  "line": 51,
                   "name": "from_json",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
                   }
                 },
                 {
-                  "line": 55,
+                  "line": 53,
                   "name": "GpuContainerError",
                   "target": {
                     "file": "gpu_container/errors.py"
                   }
                 },
                 {
-                  "line": 68,
+                  "line": 66,
                   "name": "analyze_config",
                   "target": {
                     "file": "gpu_container/profiler/__init__.py"
                   }
                 },
                 {
-                  "line": 76,
+                  "line": 74,
                   "name": "CalibrationStore",
                   "target": {
                     "file": "gpu_container/planner/calibration.py"
                   }
                 },
                 {
-                  "line": 77,
+                  "line": 75,
                   "name": "from_seed",
                   "target": {
                     "file": "gpu_container/planner/calibration.py"
                   }
                 },
                 {
-                  "line": 79,
+                  "line": 77,
                   "name": "plan_llama_cpp",
                   "target": {
                     "file": "gpu_container/planner/placement.py"
@@ -408,7 +546,7 @@
             {
               "calls": [
                 {
-                  "line": 97,
+                  "line": 95,
                   "name": "guard",
                   "target": {
                     "file": "gpu_container/errors.py"
@@ -447,29 +585,24 @@
             {
               "in": "_main",
               "kind": "except",
-              "line": 61
-            },
-            {
-              "in": "_main",
-              "kind": "except",
-              "line": 83
+              "line": 81
             },
             {
               "in": "_main",
               "kind": "raise",
-              "line": 84
+              "line": 82
             },
             {
               "in": "_main",
               "kind": "raise",
-              "line": 90
+              "line": 88
             },
             {
               "kind": "raise",
-              "line": 120
+              "line": 118
             }
           ],
-          "hash": "01552ff6ce5a79daea2be519e953022837b8efea9d8b60edb012b4c266077fbb",
+          "hash": "bf520c16019387ab23c3a29a2928f05305d2194665cd8fcadec530b48e9665f1",
           "importsFiles": [
             "gpu_container/errors.py",
             "gpu_container/planner/activation.py"
@@ -502,14 +635,14 @@
                   "via": "_trace_from_imatrix"
                 },
                 {
-                  "line": 84,
+                  "line": 82,
                   "name": "GpuContainerError",
                   "target": {
                     "file": "gpu_container/errors.py"
                   }
                 },
                 {
-                  "line": 88,
+                  "line": 86,
                   "name": "load_trace",
                   "target": {
                     "file": "gpu_container/planner/activation.py"
@@ -517,14 +650,14 @@
                 },
                 {
                   "branch": "trace is None",
-                  "line": 90,
+                  "line": 88,
                   "name": "GpuContainerError",
                   "target": {
                     "file": "gpu_container/errors.py"
                   }
                 },
                 {
-                  "line": 94,
+                  "line": 92,
                   "name": "analyze_concentration",
                   "target": {
                     "file": "gpu_container/planner/activation.py"
@@ -539,7 +672,7 @@
             {
               "calls": [
                 {
-                  "line": 116,
+                  "line": 114,
                   "name": "guard",
                   "target": {
                     "file": "gpu_container/errors.py"
@@ -559,7 +692,7 @@
           "exports": [
             "plan_llama_cpp"
           ],
-          "hash": "13cde7f5f9aa8ca8a25560bfb213e898061ce4c02b55a95f9aaa89a5f12b763e",
+          "hash": "f0305bddc3adf42d2e3cbca2f608e0f3a125873711350cb94c3f7a8e95621dc2",
           "importsFiles": [
             "gpu_container/planner/calibration.py",
             "gpu_container/profiler/__init__.py",
@@ -571,8 +704,24 @@
             {
               "calls": [
                 {
+                  "branch": "isinstance(ctx_len, bool) or ctx_len <= 0 or isinstance(bat…",
+                  "line": 56,
+                  "name": "PlacementPlan",
+                  "target": {
+                    "file": "gpu_container/profiler/schema.py"
+                  }
+                },
+                {
+                  "branch": "cpu_mem_bw_gbps is not None and (not math.isfinite(cpu_mem_…",
+                  "line": 69,
+                  "name": "PlacementPlan",
+                  "target": {
+                    "file": "gpu_container/profiler/schema.py"
+                  }
+                },
+                {
                   "branch": "model is None or not model.expert.is_moe",
-                  "line": 51,
+                  "line": 73,
                   "name": "PlacementPlan",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
@@ -580,29 +729,29 @@
                 },
                 {
                   "branch": "model.expert_params_total is None or model.non_expert_param…",
-                  "line": 55,
+                  "line": 77,
                   "name": "PlacementPlan",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
                   }
                 },
                 {
-                  "branch": "not vram_budget",
-                  "line": 60,
+                  "branch": "not vram_budget or not math.isfinite(vram_budget) or vram_b…",
+                  "line": 82,
                   "name": "PlacementPlan",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
                   }
                 },
                 {
-                  "line": 63,
+                  "line": 85,
                   "name": "bytes_per_weight",
                   "target": {
                     "file": "gpu_container/profiler/__init__.py"
                   }
                 },
                 {
-                  "line": 73,
+                  "line": 95,
                   "name": "non_expert_bytes_per_weight",
                   "target": {
                     "file": "gpu_container/profiler/__init__.py"
@@ -610,7 +759,7 @@
                 },
                 {
                   "branch": "vram_used_mib(N) > vram_budget",
-                  "line": 97,
+                  "line": 119,
                   "name": "PlacementPlan",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
@@ -618,19 +767,19 @@
                 },
                 {
                   "branch": "n_fit is None",
-                  "line": 108,
+                  "line": 130,
                   "name": "PlacementPlan",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
                   }
                 },
                 {
-                  "line": 148,
+                  "line": 173,
                   "name": "estimate",
                   "target": null
                 },
                 {
-                  "line": 188,
+                  "line": 213,
                   "name": "PlacementPlan",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
@@ -654,12 +803,17 @@
           ],
           "failurePaths": [
             {
+              "in": "_finite_float",
+              "kind": "except",
+              "line": 26
+            },
+            {
               "in": "parse_llama_bench",
               "kind": "except",
-              "line": 28
+              "line": 41
             }
           ],
-          "hash": "ead3cd0c2d053db592a944715a4550d7d341b8ff63f8f86670469006bc6624ee",
+          "hash": "9fc262a6c798cf47984d977562fbc5fa3869805e14cdc10ebb9e3ff42a7d6ceb",
           "importOrder": [
             "gpu_container/profiler/schema.py",
             "gpu_container/planner/activation.py",
@@ -675,7 +829,7 @@
             {
               "calls": [
                 {
-                  "line": 23,
+                  "line": 36,
                   "name": "rfind",
                   "target": null
                 }
@@ -688,7 +842,7 @@
             {
               "calls": [
                 {
-                  "line": 113,
+                  "line": 146,
                   "name": "Receipt",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
@@ -703,7 +857,7 @@
             {
               "calls": [
                 {
-                  "line": 148,
+                  "line": 181,
                   "name": "CalibrationPoint",
                   "target": {
                     "file": "gpu_container/planner/calibration.py"
@@ -727,29 +881,44 @@
             {
               "in": "_main",
               "kind": "except",
-              "line": 42
+              "line": 79
             },
             {
               "in": "_main",
               "kind": "raise",
-              "line": 76
-            },
-            {
-              "in": "_main",
-              "kind": "raise",
-              "line": 81
+              "line": 80
             },
             {
               "in": "_main",
               "kind": "except",
-              "line": 101
+              "line": 82
+            },
+            {
+              "in": "_main",
+              "kind": "raise",
+              "line": 83
+            },
+            {
+              "in": "_main",
+              "kind": "raise",
+              "line": 91
+            },
+            {
+              "in": "_main",
+              "kind": "raise",
+              "line": 96
+            },
+            {
+              "in": "_main",
+              "kind": "except",
+              "line": 116
             },
             {
               "kind": "raise",
-              "line": 143
+              "line": 158
             }
           ],
-          "hash": "06d1dbd436c7a72873682f393b4abab8598a58bbf6ff91c5127aeff420b184d2",
+          "hash": "94da7e40f1376f29ccc8059ff5058d36ee3bc8dfca1759c0c0742a650615df15",
           "importsFiles": [
             "gpu_container/errors.py",
             "gpu_container/planner/activation.py",
@@ -762,14 +931,21 @@
             {
               "calls": [
                 {
-                  "line": 69,
+                  "line": 78,
                   "name": "from_json",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
                   }
                 },
                 {
-                  "line": 74,
+                  "line": 80,
+                  "name": "GpuContainerError",
+                  "target": {
+                    "file": "gpu_container/errors.py"
+                  }
+                },
+                {
+                  "line": 89,
                   "name": "parse_llama_bench",
                   "target": {
                     "file": "gpu_container/planner/receipt.py"
@@ -777,14 +953,14 @@
                 },
                 {
                   "branch": "not rows",
-                  "line": 76,
+                  "line": 91,
                   "name": "GpuContainerError",
                   "target": {
                     "file": "gpu_container/errors.py"
                   }
                 },
                 {
-                  "line": 78,
+                  "line": 93,
                   "name": "_pick",
                   "target": {
                     "file": "gpu_container/planner/receipt.py"
@@ -792,42 +968,42 @@
                 },
                 {
                   "branch": "decode is None",
-                  "line": 81,
+                  "line": 96,
                   "name": "GpuContainerError",
                   "target": {
                     "file": "gpu_container/errors.py"
                   }
                 },
                 {
-                  "line": 88,
+                  "line": 103,
                   "name": "load_trace",
                   "target": {
                     "file": "gpu_container/planner/activation.py"
                   }
                 },
                 {
-                  "line": 92,
+                  "line": 107,
                   "name": "analyze_concentration",
                   "target": {
                     "file": "gpu_container/planner/activation.py"
                   }
                 },
                 {
-                  "line": 105,
+                  "line": 120,
                   "name": "build_receipt",
                   "target": {
                     "file": "gpu_container/planner/receipt.py"
                   }
                 },
                 {
-                  "line": 111,
+                  "line": 126,
                   "name": "plan_to_calibration_point",
                   "target": {
                     "file": "gpu_container/planner/receipt.py"
                   }
                 },
                 {
-                  "line": 115,
+                  "line": 130,
                   "name": "CalibrationStore",
                   "target": {
                     "file": "gpu_container/planner/calibration.py"
@@ -842,7 +1018,7 @@
             {
               "calls": [
                 {
-                  "line": 139,
+                  "line": 154,
                   "name": "guard",
                   "target": {
                     "file": "gpu_container/errors.py"
@@ -867,7 +1043,7 @@
           "exports": [
             "emit_baseline"
           ],
-          "hash": "4c5ed85e8e2ba95551119b95403e8e85b7b87b6a3ec80fe3733803760d882fd3",
+          "hash": "a7703630c85f98e649ecfa67cb6db8255e62d4f9aa2bcc7ef2140c43d91419ed",
           "importsFiles": [
             "gpu_container/profiler/schema.py"
           ],
@@ -883,39 +1059,34 @@
             {
               "in": "_main",
               "kind": "except",
-              "line": 95
+              "line": 103
+            },
+            {
+              "in": "_main",
+              "kind": "raise",
+              "line": 104
             },
             {
               "in": "_main",
               "kind": "except",
-              "line": 105
+              "line": 114
             },
             {
               "in": "_main",
               "kind": "raise",
-              "line": 106
-            },
-            {
-              "in": "_main",
-              "kind": "except",
-              "line": 116
+              "line": 115
             },
             {
               "in": "_main",
               "kind": "raise",
-              "line": 117
-            },
-            {
-              "in": "_main",
-              "kind": "raise",
-              "line": 129
+              "line": 127
             },
             {
               "kind": "raise",
-              "line": 151
+              "line": 149
             }
           ],
-          "hash": "7de6c13ae98168c8dcfb0b6fd8ca1762c2a72251d5e23ff448077b5494110ec4",
+          "hash": "59f8da724be5a2a590b08457606902f79246b1de6630b538c94b0626b85a67b0",
           "importsFiles": [
             "gpu_container/errors.py",
             "gpu_container/profiler/__init__.py",
@@ -929,49 +1100,49 @@
             {
               "calls": [
                 {
-                  "line": 104,
+                  "line": 102,
                   "name": "from_json",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
                   }
                 },
                 {
-                  "line": 106,
+                  "line": 104,
                   "name": "GpuContainerError",
                   "target": {
                     "file": "gpu_container/errors.py"
                   }
                 },
                 {
-                  "line": 110,
+                  "line": 108,
                   "name": "profile_hardware",
                   "target": {
                     "file": "gpu_container/profiler/hardware.py"
                   }
                 },
                 {
-                  "line": 117,
+                  "line": 115,
                   "name": "GpuContainerError",
                   "target": {
                     "file": "gpu_container/errors.py"
                   }
                 },
                 {
-                  "line": 119,
+                  "line": 117,
                   "name": "analyze_config",
                   "target": {
                     "file": "gpu_container/profiler/__init__.py"
                   }
                 },
                 {
-                  "line": 120,
+                  "line": 118,
                   "name": "Profile",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
                   }
                 },
                 {
-                  "line": 120,
+                  "line": 118,
                   "name": "SCHEMA_VERSION",
                   "passed": true,
                   "target": {
@@ -979,7 +1150,7 @@
                   }
                 },
                 {
-                  "line": 125,
+                  "line": 123,
                   "name": "emit_baseline",
                   "target": {
                     "file": "gpu_container/profiler/__init__.py"
@@ -987,7 +1158,7 @@
                 },
                 {
                   "branch": "\"error\" in summary",
-                  "line": 129,
+                  "line": 127,
                   "name": "GpuContainerError",
                   "target": {
                     "file": "gpu_container/errors.py"
@@ -1002,7 +1173,7 @@
             {
               "calls": [
                 {
-                  "line": 147,
+                  "line": 145,
                   "name": "guard",
                   "target": {
                     "file": "gpu_container/errors.py"
@@ -1028,20 +1199,20 @@
             {
               "in": "_load_cudart",
               "kind": "except",
-              "line": 57
+              "line": 56
             },
             {
               "in": "_load_cudart",
               "kind": "except",
-              "line": 64
+              "line": 63
             },
             {
               "in": "_errstr",
               "kind": "except",
-              "line": 107
+              "line": 106
             }
           ],
-          "hash": "bcbc423561ea16627cd14ed1797c7f18eb6b2fceeb49aac4553864740fff8568",
+          "hash": "3f6c9f4237e15c9db1e904c7adfab5ab17679facfa4d0e2022e4cc2293c93e6b",
           "path": "gpu_container/profiler/cuda_bench.py"
         },
         {
@@ -1092,42 +1263,37 @@
               "line": 96
             },
             {
-              "in": "_refine_vram_pynvml",
-              "kind": "except",
-              "line": 101
-            },
-            {
               "in": "_cgroup_container_token",
               "kind": "except",
-              "line": 133
+              "line": 131
             },
             {
               "in": "_is_wsl2",
               "kind": "except",
-              "line": 150
+              "line": 148
             },
             {
               "in": "detect_memory",
               "kind": "except",
-              "line": 192
+              "line": 190
             },
             {
               "in": "detect_memory",
               "kind": "except",
-              "line": 202
+              "line": 200
             },
             {
               "in": "measure_cpu_mem_bw",
               "kind": "except",
-              "line": 252
+              "line": 250
             },
             {
               "in": "measure_cpu_mem_bw",
               "kind": "except",
-              "line": 268
+              "line": 266
             }
           ],
-          "hash": "8631228b84bfd9d90832751521b564447dbeb3c65f192e924b7a8ebe01f80304",
+          "hash": "1a69e3e47c7d5959708cd4020b245e5d7c0e2ad177795094e9839788d53eb43a",
           "importsFiles": [
             "gpu_container/profiler/__init__.py",
             "gpu_container/profiler/cuda_bench.py",
@@ -1139,14 +1305,14 @@
             {
               "calls": [
                 {
-                  "line": 109,
+                  "line": 107,
                   "name": "GpuInfo",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
                   }
                 },
                 {
-                  "line": 124,
+                  "line": 122,
                   "name": "runtime_version",
                   "target": {
                     "file": "gpu_container/profiler/__init__.py"
@@ -1161,7 +1327,7 @@
             {
               "calls": [
                 {
-                  "line": 174,
+                  "line": 172,
                   "name": "PlatformInfo",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
@@ -1176,7 +1342,7 @@
             {
               "calls": [
                 {
-                  "line": 188,
+                  "line": 186,
                   "name": "MemoryInfo",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
@@ -1191,21 +1357,21 @@
             {
               "calls": [
                 {
-                  "line": 212,
+                  "line": 210,
                   "name": "measure_pcie",
                   "target": {
                     "file": "gpu_container/profiler/__init__.py"
                   }
                 },
                 {
-                  "line": 213,
+                  "line": 211,
                   "name": "measure_nvme",
                   "target": {
                     "file": "gpu_container/profiler/__init__.py"
                   }
                 },
                 {
-                  "line": 215,
+                  "line": 213,
                   "name": "BandwidthInfo",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
@@ -1220,7 +1386,7 @@
             {
               "calls": [
                 {
-                  "line": 282,
+                  "line": 280,
                   "name": "measure_pinnable_ceiling",
                   "target": {
                     "file": "gpu_container/profiler/__init__.py"
@@ -1235,7 +1401,7 @@
             {
               "calls": [
                 {
-                  "line": 109,
+                  "line": 107,
                   "name": "GpuInfo",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
@@ -1243,7 +1409,7 @@
                   "via": "detect_gpu"
                 },
                 {
-                  "line": 124,
+                  "line": 122,
                   "name": "runtime_version",
                   "target": {
                     "file": "gpu_container/profiler/__init__.py"
@@ -1251,7 +1417,7 @@
                   "via": "detect_gpu"
                 },
                 {
-                  "line": 174,
+                  "line": 172,
                   "name": "PlatformInfo",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
@@ -1259,7 +1425,7 @@
                   "via": "detect_platform"
                 },
                 {
-                  "line": 188,
+                  "line": 186,
                   "name": "MemoryInfo",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
@@ -1267,7 +1433,7 @@
                   "via": "detect_memory"
                 },
                 {
-                  "line": 212,
+                  "line": 210,
                   "name": "measure_pcie",
                   "target": {
                     "file": "gpu_container/profiler/__init__.py"
@@ -1275,7 +1441,7 @@
                   "via": "measure_bandwidth"
                 },
                 {
-                  "line": 213,
+                  "line": 211,
                   "name": "measure_nvme",
                   "target": {
                     "file": "gpu_container/profiler/__init__.py"
@@ -1283,7 +1449,7 @@
                   "via": "measure_bandwidth"
                 },
                 {
-                  "line": 215,
+                  "line": 213,
                   "name": "BandwidthInfo",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
@@ -1291,7 +1457,7 @@
                   "via": "measure_bandwidth"
                 },
                 {
-                  "line": 282,
+                  "line": 280,
                   "name": "measure_pinnable_ceiling",
                   "target": {
                     "file": "gpu_container/profiler/__init__.py"
@@ -1299,14 +1465,14 @@
                   "via": "_probe_pinnable"
                 },
                 {
-                  "line": 303,
+                  "line": 301,
                   "name": "BandwidthInfo",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
                   }
                 },
                 {
-                  "line": 304,
+                  "line": 302,
                   "name": "HardwareProfile",
                   "target": {
                     "file": "gpu_container/profiler/schema.py"
@@ -1328,7 +1494,14 @@
             "kv_bytes_per_token",
             "non_expert_bytes_per_weight"
           ],
-          "hash": "db5987d3add6e23bb8c302c5c5258700a34e507c19a3cba5d0af97380e6b860a",
+          "failurePaths": [
+            {
+              "in": "analyze_config",
+              "kind": "raise",
+              "line": 165
+            }
+          ],
+          "hash": "d3f6c529f43b792feeeae062a5a4c535a8dfe38b7c7260162ccf4c4ced3b6e41",
           "importsFiles": [
             "gpu_container/profiler/schema.py"
           ],
@@ -1343,34 +1516,51 @@
             {
               "in": "_mount_for",
               "kind": "except",
-              "line": 40
+              "line": 39
             },
             {
               "in": "_run_fio",
               "kind": "except",
-              "line": 73
+              "line": 72
             },
             {
               "in": "_run_fio",
               "kind": "except",
-              "line": 86
+              "line": 92
             },
             {
               "in": "measure_nvme",
               "kind": "except",
-              "line": 118
+              "line": 130
             },
             {
               "in": "measure_nvme",
               "kind": "except",
-              "line": 140
+              "line": 152
             }
           ],
-          "hash": "9912048ae7518ca86d6f8b89be47a822e9b10d402bcf97f8a563b91be5d60d9f",
+          "hash": "f8f6a2f07f4c5262d51070cc19d68b50d5c687b9cf10252ae24c5149365e6296",
           "path": "gpu_container/profiler/nvme_bench.py"
         },
         {
-          "hash": "7e1580b0c7d57e9c154cab0309471220b4eb24fde9b73c616a1faa3f85bcf3a5",
+          "failurePaths": [
+            {
+              "in": "_build",
+              "kind": "raise",
+              "line": 220
+            },
+            {
+              "in": "_build",
+              "kind": "except",
+              "line": 236
+            },
+            {
+              "in": "_build",
+              "kind": "raise",
+              "line": 237
+            }
+          ],
+          "hash": "b9bd74cbaf7ce091eada3f83f0ff12601e77c1b1e55b891f1499685d0321054e",
           "path": "gpu_container/profiler/schema.py"
         },
         {
@@ -1389,59 +1579,79 @@
             {
               "in": "_num",
               "kind": "except",
-              "line": 110
+              "line": 112
             },
             {
               "in": "sample_nvidia_smi",
               "kind": "except",
-              "line": 142
+              "line": 144
             },
             {
               "in": "_host_source",
               "kind": "except",
-              "line": 201
+              "line": 203
             },
             {
               "in": "sample_host",
               "kind": "except",
-              "line": 212
+              "line": 214
             },
             {
               "in": "execute_action",
               "kind": "except",
-              "line": 321
+              "line": 323
             },
             {
               "in": "_terminate_job",
               "kind": "except",
-              "line": 338
+              "line": 340
             },
             {
               "in": "_terminate_job",
               "kind": "except",
-              "line": 343
+              "line": 345
             },
             {
               "in": "_terminate_job",
               "kind": "except",
-              "line": 348
+              "line": 350
+            },
+            {
+              "in": "_thresholds_from_args",
+              "kind": "except",
+              "line": 449
+            },
+            {
+              "in": "_thresholds_from_args",
+              "kind": "raise",
+              "line": 450
+            },
+            {
+              "in": "_thresholds_from_args",
+              "kind": "raise",
+              "line": 453
+            },
+            {
+              "in": "_thresholds_from_args",
+              "kind": "raise",
+              "line": 457
+            },
+            {
+              "in": "_thresholds_from_args",
+              "kind": "raise",
+              "line": 465
             },
             {
               "in": "_run_supervise",
               "kind": "raise",
-              "line": 456
-            },
-            {
-              "in": "_main",
-              "kind": "except",
-              "line": 496
+              "line": 475
             },
             {
               "kind": "raise",
-              "line": 563
+              "line": 589
             }
           ],
-          "hash": "5b9ddb16664aa1d7aa44c2fcb8630696590d7e6a9cb7f631b02ad175bb84d315",
+          "hash": "db98e71283b1407f653350802e1e985a121ae4a51a49004bb6dca1f575b18164",
           "importsFiles": [
             "gpu_container/errors.py"
           ],
@@ -1450,43 +1660,43 @@
             {
               "calls": [
                 {
-                  "line": 334,
+                  "line": 336,
                   "name": "poll",
                   "target": null
                 },
                 {
                   "branch": "proc.poll() is not None",
-                  "line": 335,
+                  "line": 337,
                   "name": "poll",
                   "target": null
                 },
                 {
-                  "line": 337,
+                  "line": 339,
                   "name": "terminate",
                   "target": null
                 },
                 {
-                  "line": 341,
+                  "line": 343,
                   "name": "wait",
                   "target": null
                 },
                 {
-                  "line": 342,
+                  "line": 344,
                   "name": "poll",
                   "target": null
                 },
                 {
-                  "line": 345,
+                  "line": 347,
                   "name": "kill",
                   "target": null
                 },
                 {
-                  "line": 346,
+                  "line": 348,
                   "name": "wait",
                   "target": null
                 },
                 {
-                  "line": 347,
+                  "line": 349,
                   "name": "poll",
                   "target": null
                 }
@@ -1499,50 +1709,50 @@
             {
               "calls": [
                 {
-                  "line": 334,
+                  "line": 336,
                   "name": "poll",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
                   "branch": "proc.poll() is not None",
-                  "line": 335,
+                  "line": 337,
                   "name": "poll",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
-                  "line": 337,
+                  "line": 339,
                   "name": "terminate",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
-                  "line": 341,
+                  "line": 343,
                   "name": "wait",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
-                  "line": 342,
+                  "line": 344,
                   "name": "poll",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
-                  "line": 345,
+                  "line": 347,
                   "name": "kill",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
-                  "line": 346,
+                  "line": 348,
                   "name": "wait",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
-                  "line": 347,
+                  "line": 349,
                   "name": "poll",
                   "target": null,
                   "via": "_terminate_job"
@@ -1556,7 +1766,7 @@
             {
               "calls": [
                 {
-                  "line": 427,
+                  "line": 434,
                   "name": "add_argument",
                   "target": null
                 }
@@ -1569,58 +1779,136 @@
             {
               "calls": [
                 {
-                  "branch": "not command",
-                  "line": 456,
+                  "line": 450,
                   "name": "GpuContainerError",
                   "target": {
                     "file": "gpu_container/errors.py"
                   }
                 },
                 {
-                  "line": 334,
+                  "branch": "not isinstance(raw, dict)",
+                  "line": 453,
+                  "name": "GpuContainerError",
+                  "target": {
+                    "file": "gpu_container/errors.py"
+                  }
+                },
+                {
+                  "branch": "isinstance(v, bool) or not isinstance(v, (int, float)) or n…",
+                  "line": 457,
+                  "name": "GpuContainerError",
+                  "over": "raw.items()",
+                  "target": {
+                    "file": "gpu_container/errors.py"
+                  }
+                },
+                {
+                  "branch": "not math.isfinite(val)",
+                  "line": 465,
+                  "name": "GpuContainerError",
+                  "over": "[(\"power_pct_max\", args.power_max), (\"gpu_temp_c_max\", args…",
+                  "target": {
+                    "file": "gpu_container/errors.py"
+                  }
+                }
+              ],
+              "exported": false,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "_thresholds_from_args"
+            },
+            {
+              "calls": [
+                {
+                  "branch": "not command",
+                  "line": 475,
+                  "name": "GpuContainerError",
+                  "target": {
+                    "file": "gpu_container/errors.py"
+                  }
+                },
+                {
+                  "line": 450,
+                  "name": "GpuContainerError",
+                  "target": {
+                    "file": "gpu_container/errors.py"
+                  },
+                  "via": "_thresholds_from_args"
+                },
+                {
+                  "branch": "not isinstance(raw, dict)",
+                  "line": 453,
+                  "name": "GpuContainerError",
+                  "target": {
+                    "file": "gpu_container/errors.py"
+                  },
+                  "via": "_thresholds_from_args"
+                },
+                {
+                  "branch": "isinstance(v, bool) or not isinstance(v, (int, float)) or n…",
+                  "line": 457,
+                  "name": "GpuContainerError",
+                  "over": "raw.items()",
+                  "target": {
+                    "file": "gpu_container/errors.py"
+                  },
+                  "via": "_thresholds_from_args"
+                },
+                {
+                  "branch": "not math.isfinite(val)",
+                  "line": 465,
+                  "name": "GpuContainerError",
+                  "over": "[(\"power_pct_max\", args.power_max), (\"gpu_temp_c_max\", args…",
+                  "target": {
+                    "file": "gpu_container/errors.py"
+                  },
+                  "via": "_thresholds_from_args"
+                },
+                {
+                  "line": 336,
                   "name": "poll",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
                   "branch": "proc.poll() is not None",
-                  "line": 335,
+                  "line": 337,
                   "name": "poll",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
-                  "line": 337,
+                  "line": 339,
                   "name": "terminate",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
-                  "line": 341,
+                  "line": 343,
                   "name": "wait",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
-                  "line": 342,
+                  "line": 344,
                   "name": "poll",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
-                  "line": 345,
+                  "line": 347,
                   "name": "kill",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
-                  "line": 346,
+                  "line": 348,
                   "name": "wait",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
-                  "line": 347,
+                  "line": 349,
                   "name": "poll",
                   "target": null,
                   "via": "_terminate_job"
@@ -1634,14 +1922,14 @@
             {
               "calls": [
                 {
-                  "line": 427,
+                  "line": 434,
                   "name": "add_argument",
                   "target": null,
                   "via": "_add_threshold_args"
                 },
                 {
                   "branch": "getattr(args, \"mode\", None) == \"run\"",
-                  "line": 456,
+                  "line": 475,
                   "name": "GpuContainerError",
                   "target": {
                     "file": "gpu_container/errors.py"
@@ -1650,49 +1938,49 @@
                 },
                 {
                   "branch": "getattr(args, \"mode\", None) == \"run\"",
-                  "line": 334,
+                  "line": 336,
                   "name": "poll",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
                   "branch": "getattr(args, \"mode\", None) == \"run\"",
-                  "line": 337,
+                  "line": 339,
                   "name": "terminate",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
                   "branch": "getattr(args, \"mode\", None) == \"run\"",
-                  "line": 341,
+                  "line": 343,
                   "name": "wait",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
                   "branch": "getattr(args, \"mode\", None) == \"run\"",
-                  "line": 342,
+                  "line": 344,
                   "name": "poll",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
                   "branch": "getattr(args, \"mode\", None) == \"run\"",
-                  "line": 345,
+                  "line": 347,
                   "name": "kill",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
                   "branch": "getattr(args, \"mode\", None) == \"run\"",
-                  "line": 346,
+                  "line": 348,
                   "name": "wait",
                   "target": null,
                   "via": "_terminate_job"
                 },
                 {
                   "branch": "getattr(args, \"mode\", None) == \"run\"",
-                  "line": 347,
+                  "line": 349,
                   "name": "poll",
                   "target": null,
                   "via": "_terminate_job"
@@ -1706,7 +1994,7 @@
             {
               "calls": [
                 {
-                  "line": 559,
+                  "line": 585,
                   "name": "guard",
                   "target": {
                     "file": "gpu_container/errors.py"
@@ -1742,7 +2030,7 @@
       "testRunners": [
         "pytest"
       ],
-      "testedBy": 10,
+      "testedBy": 11,
       "unresolvedNamed": [
         {
           "path": "gpu_container/__main__.py",
@@ -1823,6 +2111,10 @@
           "path": "npm/bin/gpu-container.js"
         },
         {
+          "hash": "a27d17b182bf0796fa0d3225c233b31131efdee2a4a0079c2d6efc4616774eff",
+          "path": "npm/package-lock.json"
+        },
+        {
           "hash": "f8f823b6f79d4123c0694d99b38cd1e4627664565790fffc98142ac1e3f987db",
           "path": "npm/package.json"
         }
@@ -1858,7 +2150,11 @@
           "path": "CHANGELOG.md"
         },
         {
-          "hash": "5e84cbc6e243c785b5b4ba0b29def029fabd680d033d7fdaae32aa2f553c3822",
+          "hash": "1396dc175861b13ff124ba7cf9108cc58ce646a79fe51569ac2d7183e90e7eda",
+          "path": "CONTRIBUTING.md"
+        },
+        {
+          "hash": "048fc2864a895ad41942448af9446db02074f4513ba298a170c630037f982100",
           "path": "Dockerfile"
         },
         {
@@ -1886,7 +2182,7 @@
           "path": "README.ja.md"
         },
         {
-          "hash": "057b922f90766eba07e280ffb5867c940918cfe85021233716d95dc0ed069936",
+          "hash": "ed8e49fd99d5bfa8ca6fafc20019fbf986225af00a9075747475824e1ebc5719",
           "path": "README.md"
         },
         {
@@ -1906,7 +2202,7 @@
           "path": "SCORECARD.md"
         },
         {
-          "hash": "c9309c5cf66529e79bd2dd0febf93d01c52319d79b419e9f62390f9434d7993f",
+          "hash": "1228e4881ac1b945dd7878725bdedb7ab9eda609f90dbacfb5818eea3284179e",
           "path": "SECURITY.md"
         },
         {
@@ -1914,8 +2210,12 @@
           "path": "SHIP_GATE.md"
         },
         {
-          "hash": "f18bbf6c797a653abb26f294a25e1567051197b0a1b2aa2c7384abf71d927e58",
+          "hash": "525eebc5e9fc4096dfcd26ef3cd8eef3a9b57360130c09f895f04f8bafdfe08d",
           "path": "pyproject.toml"
+        },
+        {
+          "hash": "e6104c2ea01ad09e1d5cfcc5fd31bf1153ede714fbfbf24d9d9422a2825d37d3",
+          "path": "uv.lock"
         },
         {
           "hash": "bfac01c48a2864712b90c1cb76516cef000b5b6d88024cd7c1ded00e6c46f7d8",
@@ -1941,6 +2241,8 @@
       "externals": 0,
       "files": [
         {
+          "entry": "main",
+          "entryRule": 1,
           "exports": [
             "build_seed_points",
             "main"
@@ -1948,10 +2250,10 @@
           "failurePaths": [
             {
               "kind": "raise",
-              "line": 102
+              "line": 106
             }
           ],
-          "hash": "fea8ed8f220761bc25cf904c2493612c0f7949cc451deccbb1e2f65b157951fd",
+          "hash": "3f4725f9ce9f32c4437667f8f4b01b921ad491b8e8c9b98c003a776fa63531bc",
           "importsFiles": [
             "gpu_container/planner/__init__.py",
             "gpu_container/planner/calibration.py",
@@ -1959,7 +2261,246 @@
             "gpu_container/profiler/model.py",
             "gpu_container/profiler/schema.py"
           ],
-          "path": "scripts/gen_calibration_seed.py"
+          "path": "scripts/gen_calibration_seed.py",
+          "sequences": [
+            {
+              "calls": [
+                {
+                  "line": 59,
+                  "name": "GpuInfo",
+                  "target": {
+                    "file": "gpu_container/profiler/schema.py"
+                  }
+                },
+                {
+                  "line": 60,
+                  "name": "PlatformInfo",
+                  "target": {
+                    "file": "gpu_container/profiler/schema.py"
+                  }
+                },
+                {
+                  "line": 61,
+                  "name": "MemoryInfo",
+                  "target": {
+                    "file": "gpu_container/profiler/schema.py"
+                  }
+                },
+                {
+                  "line": 58,
+                  "name": "HardwareProfile",
+                  "target": {
+                    "file": "gpu_container/profiler/schema.py"
+                  }
+                },
+                {
+                  "line": 56,
+                  "name": "Profile",
+                  "target": {
+                    "file": "gpu_container/profiler/schema.py"
+                  }
+                },
+                {
+                  "line": 64,
+                  "name": "analyze_config",
+                  "target": {
+                    "file": "gpu_container/profiler/__init__.py"
+                  }
+                },
+                {
+                  "line": 67,
+                  "name": "plan_llama_cpp",
+                  "target": {
+                    "file": "gpu_container/planner/placement.py"
+                  }
+                },
+                {
+                  "line": 68,
+                  "name": "CalibrationPoint",
+                  "target": {
+                    "file": "gpu_container/planner/calibration.py"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": false,
+              "isDefaultExport": false,
+              "name": "build_seed_points"
+            },
+            {
+              "calls": [
+                {
+                  "line": 59,
+                  "name": "GpuInfo",
+                  "target": {
+                    "file": "gpu_container/profiler/schema.py"
+                  },
+                  "via": "build_seed_points"
+                },
+                {
+                  "line": 60,
+                  "name": "PlatformInfo",
+                  "target": {
+                    "file": "gpu_container/profiler/schema.py"
+                  },
+                  "via": "build_seed_points"
+                },
+                {
+                  "line": 61,
+                  "name": "MemoryInfo",
+                  "target": {
+                    "file": "gpu_container/profiler/schema.py"
+                  },
+                  "via": "build_seed_points"
+                },
+                {
+                  "line": 58,
+                  "name": "HardwareProfile",
+                  "target": {
+                    "file": "gpu_container/profiler/schema.py"
+                  },
+                  "via": "build_seed_points"
+                },
+                {
+                  "line": 56,
+                  "name": "Profile",
+                  "target": {
+                    "file": "gpu_container/profiler/schema.py"
+                  },
+                  "via": "build_seed_points"
+                },
+                {
+                  "line": 64,
+                  "name": "analyze_config",
+                  "target": {
+                    "file": "gpu_container/profiler/__init__.py"
+                  },
+                  "via": "build_seed_points"
+                },
+                {
+                  "inner": [
+                    {
+                      "branch": "isinstance(ctx_len, bool) or ctx_len <= 0 or isinstance(bat…",
+                      "line": 56,
+                      "name": "PlacementPlan",
+                      "target": {
+                        "file": "gpu_container/profiler/schema.py"
+                      }
+                    },
+                    {
+                      "branch": "cpu_mem_bw_gbps is not None and (not math.isfinite(cpu_mem_…",
+                      "line": 69,
+                      "name": "PlacementPlan",
+                      "target": {
+                        "file": "gpu_container/profiler/schema.py"
+                      }
+                    },
+                    {
+                      "branch": "model is None or not model.expert.is_moe",
+                      "line": 73,
+                      "name": "PlacementPlan",
+                      "target": {
+                        "file": "gpu_container/profiler/schema.py"
+                      }
+                    },
+                    {
+                      "branch": "model.expert_params_total is None or model.non_expert_param…",
+                      "line": 77,
+                      "name": "PlacementPlan",
+                      "target": {
+                        "file": "gpu_container/profiler/schema.py"
+                      }
+                    },
+                    {
+                      "branch": "not vram_budget or not math.isfinite(vram_budget) or vram_b…",
+                      "line": 82,
+                      "name": "PlacementPlan",
+                      "target": {
+                        "file": "gpu_container/profiler/schema.py"
+                      }
+                    },
+                    {
+                      "line": 85,
+                      "name": "bytes_per_weight",
+                      "target": {
+                        "file": "gpu_container/profiler/__init__.py"
+                      }
+                    },
+                    {
+                      "line": 95,
+                      "name": "non_expert_bytes_per_weight",
+                      "target": {
+                        "file": "gpu_container/profiler/__init__.py"
+                      }
+                    },
+                    {
+                      "branch": "vram_used_mib(N) > vram_budget",
+                      "line": 119,
+                      "name": "PlacementPlan",
+                      "target": {
+                        "file": "gpu_container/profiler/schema.py"
+                      }
+                    },
+                    {
+                      "branch": "n_fit is None",
+                      "line": 130,
+                      "name": "PlacementPlan",
+                      "target": {
+                        "file": "gpu_container/profiler/schema.py"
+                      }
+                    },
+                    {
+                      "line": 173,
+                      "name": "estimate",
+                      "target": null
+                    },
+                    {
+                      "line": 213,
+                      "name": "PlacementPlan",
+                      "target": {
+                        "file": "gpu_container/profiler/schema.py"
+                      }
+                    }
+                  ],
+                  "line": 67,
+                  "name": "plan_llama_cpp",
+                  "target": {
+                    "file": "gpu_container/planner/placement.py"
+                  },
+                  "via": "build_seed_points"
+                },
+                {
+                  "line": 68,
+                  "name": "CalibrationPoint",
+                  "target": {
+                    "file": "gpu_container/planner/calibration.py"
+                  },
+                  "via": "build_seed_points"
+                },
+                {
+                  "branch": "args.check",
+                  "line": 87,
+                  "name": "_SEED_PATH",
+                  "passed": true,
+                  "target": {
+                    "file": "gpu_container/planner/calibration.py"
+                  }
+                },
+                {
+                  "line": 96,
+                  "name": "_SEED_PATH",
+                  "passed": true,
+                  "target": {
+                    "file": "gpu_container/planner/calibration.py"
+                  }
+                }
+              ],
+              "exported": true,
+              "invokedAtTopLevel": true,
+              "isDefaultExport": false,
+              "name": "main"
+            }
+          ]
         },
         {
           "exports": [
@@ -1968,10 +2509,10 @@
           "failurePaths": [
             {
               "kind": "raise",
-              "line": 111
+              "line": 114
             }
           ],
-          "hash": "c58a0e33f66e2e2dad76d985e7a3be5e78c24a9f049f2e7572903a2f2f1aaa25",
+          "hash": "577a35b8a0b8503f93086b842332317bdc140fde1e7787bea58ca9cf9bc5d033",
           "importsFiles": [
             "gpu_container/planner/__init__.py",
             "gpu_container/planner/receipt.py",
@@ -2384,11 +2925,7 @@
             "test_threshold_flips_verdict",
             "test_uniform_exits_0_and_writes_report"
           ],
-          "hash": "a48f7dd01f02e825a14e7eb24d0659d5daeaa3e09304028e8fee10413d4997d1",
-          "importOrder": [
-            "gpu_container/planner/concentration_cli.py",
-            "gpu_container/planner/activation.py"
-          ],
+          "hash": "8f906f1d43a6f0a9adb97a2c49ce23c7358dd138e1962a84e4bb638f32def007",
           "importsFiles": [
             "gpu_container/planner/activation.py",
             "gpu_container/planner/concentration_cli.py"
@@ -2425,6 +2962,48 @@
             "gpu_container/errors.py"
           ],
           "path": "tests/test_errors.py",
+          "pytestStyle": true,
+          "testFramework": "pytest"
+        },
+        {
+          "exports": [
+            "test_calibration_store_and_point_reject_nonfinite_and_typed_poison",
+            "test_fuzz_harness_deterministic_corpus",
+            "test_load_trace_and_activation_tolerate_malformed_json_and_nonfinite_targets",
+            "test_model_analyze_config_rejects_non_dict_and_bool_fields",
+            "test_planner_refuses_nonfinite_or_nonpositive_overrides",
+            "test_receipt_and_cli_handle_malformed_bench_peaks_and_plan",
+            "test_schema_rejects_non_object_and_missing_fields",
+            "test_watchdog_rejects_nan_samples_and_bad_config"
+          ],
+          "hash": "1ed1faad71e6b434d48c561c3d8ec7ad1f995cbdb6982b4cdc130a0515d7973d",
+          "importOrder": [
+            "fuzz/fuzz_gpu_container.py",
+            "gpu_container/__init__.py",
+            "gpu_container/watchdog.py",
+            "gpu_container/errors.py",
+            "gpu_container/planner/__init__.py",
+            "gpu_container/planner/activation.py",
+            "gpu_container/planner/receipt.py",
+            "gpu_container/planner/receipt_cli.py",
+            "gpu_container/profiler/__init__.py",
+            "gpu_container/profiler/model.py",
+            "gpu_container/profiler/schema.py"
+          ],
+          "importsFiles": [
+            "fuzz/fuzz_gpu_container.py",
+            "gpu_container/__init__.py",
+            "gpu_container/errors.py",
+            "gpu_container/planner/__init__.py",
+            "gpu_container/planner/activation.py",
+            "gpu_container/planner/receipt.py",
+            "gpu_container/planner/receipt_cli.py",
+            "gpu_container/profiler/__init__.py",
+            "gpu_container/profiler/model.py",
+            "gpu_container/profiler/schema.py",
+            "gpu_container/watchdog.py"
+          ],
+          "path": "tests/test_fuzz_corpus.py",
           "pytestStyle": true,
           "testFramework": "pytest"
         },
@@ -2496,12 +3075,7 @@
             "test_receipt_without_peaks_leaves_envelope_none",
             "test_receipt_without_trace_leaves_routing_none"
           ],
-          "hash": "53b5ee580920a132bc651c220bd2f7f0c6ade7886f03e4d811fa8b268e52c7da",
-          "importOrder": [
-            "gpu_container/planner/receipt.py",
-            "gpu_container/planner/activation.py",
-            "gpu_container/profiler/schema.py"
-          ],
+          "hash": "fe96dc9a950902db254f49322bde03c47ded850938d4f988b7b2e085a01e738b",
           "importsFiles": [
             "gpu_container/planner/activation.py",
             "gpu_container/planner/receipt.py",
@@ -2544,7 +3118,7 @@
             "test_terminate_job_kills_when_terminate_ignored",
             "test_wsl_shutdown_action_invokes_the_runner"
           ],
-          "hash": "22899026dd4e62be14aa87e842ca6c8b081dee3343029e739facb197aa6b6ec8",
+          "hash": "9ae7ca2eda46a35ced863e85fdc76e02d7e2b4c1777d0f1a55ca68b8ae9e568b",
           "importsFiles": [
             "gpu_container/__init__.py",
             "gpu_container/watchdog.py"
@@ -2569,8 +3143,16 @@
   ],
   "doors": [
     {
-      "checksCount": 1,
+      "checksCount": 4,
       "commands": [
+        {
+          "dir": "",
+          "job": "test",
+          "programs": [
+            "uv"
+          ],
+          "step": "2"
+        },
         {
           "dir": "",
           "job": "test",
@@ -2583,31 +3165,39 @@
           "dir": "",
           "job": "test",
           "programs": [
-            "python"
+            "uv"
           ],
-          "step": "4"
+          "step": "Install locked dependencies"
         },
         {
           "dir": "",
           "job": "test",
           "programs": [
-            "pip"
+            "uv"
           ],
-          "step": "5"
+          "step": "Lint"
         },
         {
           "dir": "",
           "job": "test",
           "programs": [
-            "python"
+            "uv"
           ],
-          "step": "6"
+          "step": "Test"
+        },
+        {
+          "dir": "",
+          "job": "test",
+          "programs": [
+            "uv"
+          ],
+          "step": "Verify CLI smoke and seed consistency"
         },
         {
           "dir": "",
           "job": "deps",
           "programs": [
-            "python"
+            "uv"
           ],
           "step": "2"
         },
@@ -2615,7 +3205,7 @@
           "dir": "",
           "job": "deps",
           "programs": [
-            "pip"
+            "uv"
           ],
           "step": "3"
         },
@@ -2623,9 +3213,33 @@
           "dir": "",
           "job": "deps",
           "programs": [
-            "pip-audit"
+            "uv"
           ],
           "step": "4"
+        },
+        {
+          "dir": "",
+          "job": "npm-check",
+          "programs": [
+            "node"
+          ],
+          "step": "Syntax check npm launcher"
+        },
+        {
+          "dir": "npm",
+          "job": "npm-check",
+          "programs": [
+            "npm"
+          ],
+          "step": "Audit and pack npm launcher"
+        },
+        {
+          "dir": "site",
+          "job": "npm-check",
+          "programs": [
+            "npm"
+          ],
+          "step": "Audit site dependencies"
         }
       ],
       "elsewhere": [],
@@ -2647,21 +3261,6 @@
             }
           ],
           "setup": [
-            {
-              "ranges": [
-                {
-                  "from": "3.11",
-                  "range": ">=3.11.0 <3.12.0-0"
-                },
-                {
-                  "from": "3.12",
-                  "range": ">=3.12.0 <3.13.0-0"
-                }
-              ],
-              "step": "1",
-              "uses": "actions/setup-python",
-              "version": "${{ matrix.python-version }}"
-            },
             {
               "ranges": [
                 {
@@ -2689,18 +3288,34 @@
                 "os": "linux"
               }
             }
+          ]
+        },
+        {
+          "basis": "declared",
+          "name": "npm-check",
+          "runsOn": [
+            {
+              "labels": [
+                "ubuntu-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "libc": "glibc",
+                "os": "linux"
+              }
+            }
           ],
           "setup": [
             {
               "ranges": [
                 {
-                  "from": "3.12",
-                  "range": ">=3.12.0 <3.13.0-0"
+                  "from": "22",
+                  "range": ">=22.0.0 <23.0.0-0"
                 }
               ],
               "step": "1",
-              "uses": "actions/setup-python",
-              "version": "3.12"
+              "uses": "actions/setup-node",
+              "version": "22"
             }
           ]
         }
@@ -2714,23 +3329,41 @@
       "pushes": false,
       "reach": [
         {
+          "boundary": "fuzz",
+          "depth": 0,
+          "files": 2
+        },
+        {
           "boundary": "gpu_container",
           "depth": 0,
           "files": 20
         },
         {
-          "boundary": "scripts",
+          "boundary": "npm",
           "depth": 0,
           "files": 1
         },
         {
+          "boundary": "scripts",
+          "depth": 0,
+          "files": 3
+        },
+        {
           "boundary": "tests",
           "depth": 0,
-          "files": 10
+          "files": 11
         }
       ],
       "readers": [],
       "runs": [
+        {
+          "directory": true,
+          "job": "test",
+          "matched": true,
+          "path": "fuzz/",
+          "runKind": "checks",
+          "via": "ruff"
+        },
         {
           "directory": true,
           "job": "test",
@@ -2745,6 +3378,24 @@
           "via": "scripts/verify.py"
         },
         {
+          "job": "npm-check",
+          "path": "npm/bin/gpu-container.js",
+          "runKind": "checks"
+        },
+        {
+          "directory": true,
+          "job": "test",
+          "matched": true,
+          "path": "scripts/",
+          "runKind": "checks",
+          "via": "ruff"
+        },
+        {
+          "job": "test",
+          "path": "scripts/gen_calibration_seed.py",
+          "runKind": "executes"
+        },
+        {
           "job": "test",
           "path": "scripts/verify.py",
           "runKind": "executes"
@@ -2755,10 +3406,10 @@
           "matched": true,
           "path": "tests/",
           "runKind": "executes",
-          "via": "scripts/verify.py → pytest pyproject.toml"
+          "via": "pytest pyproject.toml"
         }
       ],
-      "runsCount": 4,
+      "runsCount": 8,
       "secrets": [],
       "sends": {
         "deploysPages": false,
@@ -2774,10 +3425,17 @@
       "tests": [
         {
           "config": "pyproject.toml",
-          "files": 10,
+          "files": 11,
           "job": "test",
           "runner": "pytest",
-          "step": "6",
+          "step": "Test"
+        },
+        {
+          "config": "pyproject.toml",
+          "files": 11,
+          "job": "test",
+          "runner": "pytest",
+          "step": "Verify CLI smoke and seed consistency",
           "through": [
             "scripts/verify.py"
           ]
@@ -2785,41 +3443,75 @@
       ],
       "triggers": [
         {
-          "event": "pull_request",
-          "paths": [
-            ".github/workflows/**",
-            "atlas/**",
-            "gpu_container/**",
-            "pyproject.toml",
-            "scripts/**",
-            "site/astro.config.mjs",
-            "site/package-lock.json",
-            "site/package.json",
-            "tests/**"
-          ]
+          "event": "pull_request"
         },
         {
+          "branches": [
+            "main"
+          ],
           "event": "push",
           "paths": [
             ".github/workflows/**",
+            "Dockerfile",
             "atlas/**",
+            "fuzz/**",
             "gpu_container/**",
+            "npm/bin/**",
+            "npm/package-lock.json",
+            "npm/package.json",
             "pyproject.toml",
             "scripts/**",
             "site/astro.config.mjs",
             "site/package-lock.json",
             "site/package.json",
-            "tests/**"
+            "tests/**",
+            "uv.lock"
           ]
         },
         {
           "event": "workflow_dispatch"
         }
       ],
+      "unresolvedChecks": [
+        {
+          "job": "deps",
+          "manifest": "pyproject.toml",
+          "requires": ">=3.10",
+          "rule": "D1-python",
+          "step": "3",
+          "tool": "uv sync",
+          "why": "no setup-python step before it"
+        },
+        {
+          "job": "test",
+          "manifest": "pyproject.toml",
+          "requires": ">=3.10",
+          "rule": "D1-python",
+          "step": "Install locked dependencies",
+          "tool": "uv sync",
+          "why": "no setup-python step before it"
+        },
+        {
+          "job": "test",
+          "manifest": "pyproject.toml",
+          "requires": ">=3.10",
+          "rule": "D1-python",
+          "step": "Verify CLI smoke and seed consistency",
+          "tool": "python pytest",
+          "why": "no setup-python step before it"
+        }
+      ],
+      "unresolvedExpressions": [
+        {
+          "adds": "words",
+          "job": "test",
+          "step": "2"
+        }
+      ],
       "uses": [
         "actions/checkout",
         "actions/setup-node",
-        "actions/setup-python"
+        "astral-sh/setup-uv"
       ],
       "usesWorkflowToken": false
     },
@@ -2966,33 +3658,90 @@
       "usesWorkflowToken": false
     },
     {
-      "checksCount": 4,
+      "checksCount": 7,
       "commands": [
         {
           "dir": "",
-          "job": "pypi",
+          "job": "verify",
+          "programs": [
+            "echo"
+          ],
+          "step": "Resolve release tag"
+        },
+        {
+          "dir": "",
+          "job": "verify",
           "programs": [
             "echo",
             "grep",
+            "node",
             "sed"
           ],
-          "step": "Verify the tag matches pyproject version"
+          "step": "Verify tag matches all version surfaces"
         },
         {
           "dir": "",
-          "job": "pypi",
+          "job": "verify",
           "programs": [
             "uv"
           ],
-          "step": "Build sdist + wheel"
+          "step": "4"
         },
         {
           "dir": "",
-          "job": "pypi",
+          "job": "verify",
           "programs": [
-            "uvx"
+            "uv"
           ],
-          "step": "Check distribution metadata"
+          "step": "5"
+        },
+        {
+          "dir": "",
+          "job": "verify",
+          "programs": [
+            "uv"
+          ],
+          "step": "6"
+        },
+        {
+          "dir": "",
+          "job": "verify",
+          "programs": [
+            "uv"
+          ],
+          "step": "7"
+        },
+        {
+          "dir": "",
+          "job": "verify",
+          "programs": [
+            "uv"
+          ],
+          "step": "8"
+        },
+        {
+          "dir": "",
+          "job": "verify",
+          "programs": [
+            "uv"
+          ],
+          "step": "9"
+        },
+        {
+          "dir": "",
+          "job": "verify",
+          "programs": [
+            "uv"
+          ],
+          "step": "10"
+        },
+        {
+          "dir": "npm",
+          "job": "verify",
+          "programs": [
+            "npm"
+          ],
+          "step": "12"
         },
         {
           "dir": "",
@@ -3014,14 +3763,6 @@
           "dir": "",
           "job": "build-binaries",
           "programs": [
-            "uv"
-          ],
-          "step": "Install gpu-container + PyInstaller"
-        },
-        {
-          "dir": "",
-          "job": "build-binaries",
-          "programs": [
             "echo",
             "mv",
             "uv"
@@ -3036,40 +3777,93 @@
         },
         {
           "dir": "",
-          "job": "release-binaries",
+          "job": "stage-draft",
+          "programs": [
+            "uv"
+          ],
+          "step": "2"
+        },
+        {
+          "dir": "",
+          "job": "stage-draft",
+          "programs": [
+            "uv"
+          ],
+          "step": "3"
+        },
+        {
+          "dir": "",
+          "job": "stage-draft",
           "programs": [
             "cat",
-            "cd",
+            "popd",
+            "pushd",
             "sha256sum"
           ],
           "step": "Generate checksums"
         },
         {
           "dir": "",
-          "job": "npm",
+          "job": "stage-draft",
           "programs": [
-            "echo",
-            "grep",
-            "node"
+            "cosign",
+            "ls"
           ],
-          "step": "Verify the npm launcher version matches the tag"
+          "step": "Keyless Cosign sign release artifacts"
         },
         {
           "dir": "",
-          "job": "npm",
+          "job": "stage-draft",
+          "programs": [
+            "1",
+            "echo",
+            "gh",
+            "mktemp",
+            "node",
+            "rm"
+          ],
+          "step": "Create or update draft GitHub Release"
+        },
+        {
+          "dir": "",
+          "job": "publish-pypi",
+          "programs": [
+            "uv"
+          ],
+          "step": "2"
+        },
+        {
+          "dir": "",
+          "job": "publish-pypi",
+          "programs": [
+            "uv"
+          ],
+          "step": "3"
+        },
+        {
+          "dir": "",
+          "job": "publish-npm",
+          "programs": [
+            "sed"
+          ],
+          "step": "Strip _authToken from npmrc so OIDC can exchange"
+        },
+        {
+          "dir": "",
+          "job": "publish-npm",
           "programs": [
             "echo",
-            "mkdir",
-            "npm",
-            "popd",
-            "pushd"
+            "node",
+            "npm"
           ],
-          "step": "Install npm >= 11.5 for OIDC trusted-publishing auth"
+          "step": "Verify bundled npm supports OIDC (>= 11.5.0)"
         },
         {
           "dir": "npm",
-          "job": "npm",
+          "job": "publish-npm",
           "programs": [
+            "1",
+            "echo",
             "npm"
           ],
           "step": "Publish launcher with provenance (OIDC trusted publisher)"
@@ -3081,14 +3875,48 @@
             "echo"
           ],
           "step": "Compute image tags"
+        },
+        {
+          "dir": "",
+          "job": "publish-release",
+          "programs": [
+            "gh"
+          ],
+          "step": "Publish draft GitHub Release"
         }
       ],
       "elsewhere": [],
       "file": ".github/workflows/release.yml",
+      "gated": [
+        {
+          "jobs": [
+            "build-binaries",
+            "docker",
+            "publish-npm",
+            "publish-pypi",
+            "publish-release",
+            "stage-draft"
+          ],
+          "pushes": false,
+          "sends": [
+            "publishesTo:container image",
+            "publishesTo:npm",
+            "publishesTo:pypi",
+            "packages:{\"dir\":\"npm\",\"name\":\"gpu-container\",\"registry\":\"npm\"}",
+            "releases"
+          ],
+          "stages": [],
+          "when": {
+            "inputs": {
+              "dry_run": false
+            }
+          }
+        }
+      ],
       "jobs": [
         {
           "basis": "declared",
-          "name": "pypi",
+          "name": "verify",
           "runsOn": [
             {
               "labels": [
@@ -3099,6 +3927,19 @@
                 "libc": "glibc",
                 "os": "linux"
               }
+            }
+          ],
+          "setup": [
+            {
+              "ranges": [
+                {
+                  "from": "24",
+                  "range": ">=24.0.0 <25.0.0-0"
+                }
+              ],
+              "step": "11",
+              "uses": "actions/setup-node",
+              "version": "24"
             }
           ]
         },
@@ -3138,7 +3979,7 @@
         },
         {
           "basis": "declared",
-          "name": "release-binaries",
+          "name": "stage-draft",
           "runsOn": [
             {
               "labels": [
@@ -3154,7 +3995,23 @@
         },
         {
           "basis": "declared",
-          "name": "npm",
+          "name": "publish-pypi",
+          "runsOn": [
+            {
+              "labels": [
+                "ubuntu-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "libc": "glibc",
+                "os": "linux"
+              }
+            }
+          ]
+        },
+        {
+          "basis": "declared",
+          "name": "publish-npm",
           "runsOn": [
             {
               "labels": [
@@ -3171,13 +4028,13 @@
             {
               "ranges": [
                 {
-                  "from": "22",
-                  "range": ">=22.0.0 <23.0.0-0"
+                  "from": "24",
+                  "range": ">=24.0.0 <25.0.0-0"
                 }
               ],
-              "step": "2",
+              "step": "1",
               "uses": "actions/setup-node",
-              "version": "22"
+              "version": "24"
             }
           ]
         },
@@ -3196,25 +4053,46 @@
               }
             }
           ]
+        },
+        {
+          "basis": "declared",
+          "name": "publish-release",
+          "runsOn": [
+            {
+              "labels": [
+                "ubuntu-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "libc": "glibc",
+                "os": "linux"
+              }
+            }
+          ]
         }
       ],
       "landings": [],
       "mentions": [
         {
-          "job": "npm",
+          "job": "stage-draft",
+          "path": "CHANGELOG.md"
+        },
+        {
+          "job": "verify",
           "path": "npm/bin/gpu-container.js"
         },
         {
-          "job": "npm",
+          "job": "verify",
           "path": "npm/package.json"
         },
         {
-          "job": "pypi",
+          "job": "verify",
           "path": "pyproject.toml"
         }
       ],
       "name": "Release",
       "permissions": [
+        "attestations:write",
         "contents:read",
         "contents:write",
         "id-token:write",
@@ -3223,6 +4101,11 @@
       "pushes": false,
       "reach": [
         {
+          "boundary": "fuzz",
+          "depth": 0,
+          "files": 2
+        },
+        {
           "boundary": "gpu_container",
           "depth": 0,
           "files": 20
@@ -3230,7 +4113,17 @@
         {
           "boundary": "root",
           "depth": 0,
+          "files": 4
+        },
+        {
+          "boundary": "scripts",
+          "depth": 0,
           "files": 3
+        },
+        {
+          "boundary": "tests",
+          "depth": 0,
+          "files": 11
         }
       ],
       "readers": [],
@@ -3240,14 +4133,32 @@
           "packed": true,
           "path": "LICENSE",
           "runKind": "checks",
-          "via": "docker build Dockerfile"
+          "via": "docker build Dockerfile",
+          "when": {
+            "inputs": {
+              "dry_run": false
+            }
+          }
         },
         {
           "job": "docker",
           "packed": true,
           "path": "README.md",
           "runKind": "checks",
-          "via": "docker build Dockerfile"
+          "via": "docker build Dockerfile",
+          "when": {
+            "inputs": {
+              "dry_run": false
+            }
+          }
+        },
+        {
+          "directory": true,
+          "job": "verify",
+          "matched": true,
+          "path": "fuzz/",
+          "runKind": "checks",
+          "via": "ruff"
         },
         {
           "directory": true,
@@ -3255,11 +4166,28 @@
           "packed": true,
           "path": "gpu_container/",
           "runKind": "checks",
-          "via": "docker build Dockerfile"
+          "via": "docker build Dockerfile",
+          "when": {
+            "inputs": {
+              "dry_run": false
+            }
+          }
         },
         {
           "directory": true,
-          "job": "pypi",
+          "job": "publish-pypi",
+          "path": "gpu_container/",
+          "runKind": "checks",
+          "via": "build pyproject.toml",
+          "when": {
+            "inputs": {
+              "dry_run": false
+            }
+          }
+        },
+        {
+          "directory": true,
+          "job": "verify",
           "path": "gpu_container/",
           "runKind": "checks",
           "via": "build pyproject.toml"
@@ -3268,23 +4196,66 @@
           "built": true,
           "job": "build-binaries",
           "path": "gpu_container/__main__.py",
-          "runKind": "executes"
+          "runKind": "executes",
+          "when": {
+            "inputs": {
+              "dry_run": false
+            }
+          }
         },
         {
           "job": "docker",
           "path": "gpu_container/profiler/cli.py",
           "runKind": "executes",
-          "via": "docker build Dockerfile"
+          "via": "docker build Dockerfile",
+          "when": {
+            "inputs": {
+              "dry_run": false
+            }
+          }
         },
         {
           "job": "docker",
           "packed": true,
           "path": "pyproject.toml",
           "runKind": "checks",
-          "via": "docker build Dockerfile"
+          "via": "docker build Dockerfile",
+          "when": {
+            "inputs": {
+              "dry_run": false
+            }
+          }
+        },
+        {
+          "directory": true,
+          "job": "verify",
+          "matched": true,
+          "path": "scripts/",
+          "runKind": "checks",
+          "via": "ruff"
+        },
+        {
+          "directory": true,
+          "job": "verify",
+          "matched": true,
+          "path": "tests/",
+          "runKind": "executes",
+          "via": "pytest pyproject.toml"
+        },
+        {
+          "job": "docker",
+          "packed": true,
+          "path": "uv.lock",
+          "runKind": "checks",
+          "via": "docker build Dockerfile",
+          "when": {
+            "inputs": {
+              "dry_run": false
+            }
+          }
         }
       ],
-      "runsCount": 6,
+      "runsCount": 10,
       "secrets": [
         "GITHUB_TOKEN"
       ],
@@ -3299,23 +4270,19 @@
         "opensIssues": false,
         "opensIssuesOnFailure": false,
         "opensPullRequests": false,
-        "packages": [
-          {
-            "dir": "npm",
-            "name": "gpu-container",
-            "registry": "npm"
-          }
-        ],
-        "publishes": true,
-        "publishesTo": [
-          "container image",
-          "npm",
-          "pypi"
-        ],
+        "publishes": false,
+        "publishesTo": [],
         "releases": false
       },
       "stages": [],
       "tests": [
+        {
+          "config": "pyproject.toml",
+          "files": 11,
+          "job": "verify",
+          "runner": "pytest",
+          "step": "7"
+        },
         {
           "job": "build-binaries",
           "runner": null,
@@ -3324,9 +4291,9 @@
       ],
       "triggers": [
         {
-          "event": "release",
-          "types": [
-            "published"
+          "event": "push",
+          "tags": [
+            "v*.*.*"
           ]
         },
         {
@@ -3339,12 +4306,22 @@
           "manifest": "pyproject.toml",
           "requires": ">=3.10",
           "rule": "D1-python",
-          "step": "Install gpu-container + PyInstaller",
-          "tool": "uv pip",
+          "step": "3",
+          "tool": "uv sync",
+          "why": "no setup-python step before it"
+        },
+        {
+          "job": "verify",
+          "manifest": "pyproject.toml",
+          "requires": ">=3.10",
+          "rule": "D1-python",
+          "step": "5",
+          "tool": "uv sync",
           "why": "no setup-python step before it"
         }
       ],
       "uses": [
+        "actions/attest-build-provenance",
         "actions/checkout",
         "actions/download-artifact",
         "actions/setup-node",
@@ -3353,9 +4330,78 @@
         "docker/build-push-action",
         "docker/login-action",
         "pypa/gh-action-pypi-publish",
-        "softprops/action-gh-release"
+        "sigstore/cosign-installer"
       ],
       "usesWorkflowToken": true
+    },
+    {
+      "checksCount": 0,
+      "commands": [],
+      "elsewhere": [],
+      "file": ".github/workflows/scorecard.yml",
+      "jobs": [
+        {
+          "basis": "declared",
+          "name": "analysis",
+          "runsOn": [
+            {
+              "labels": [
+                "ubuntu-latest"
+              ],
+              "platform": {
+                "cpu": "x64",
+                "libc": "glibc",
+                "os": "linux"
+              }
+            }
+          ]
+        }
+      ],
+      "landings": [],
+      "mentions": [],
+      "name": "OpenSSF Scorecard",
+      "permissions": [
+        "actions:read",
+        "contents:read",
+        "id-token:write",
+        "security-events:write"
+      ],
+      "pushes": false,
+      "reach": [],
+      "readers": [],
+      "runs": [],
+      "runsCount": 0,
+      "secrets": [],
+      "sends": {
+        "deploysPages": false,
+        "dispatchesTo": [],
+        "opensIssues": false,
+        "opensIssuesOnFailure": false,
+        "opensPullRequests": false,
+        "publishes": false,
+        "publishesTo": [],
+        "releases": false
+      },
+      "stages": [],
+      "triggers": [
+        {
+          "event": "branch_protection_rule"
+        },
+        {
+          "cron": "41 17 * * 1",
+          "event": "schedule"
+        },
+        {
+          "event": "workflow_dispatch"
+        }
+      ],
+      "uses": [
+        "actions/checkout",
+        "actions/upload-artifact",
+        "github/codeql-action/upload-sarif",
+        "ossf/scorecard-action"
+      ],
+      "usesWorkflowToken": false
     },
     {
       "checksCount": 0,
@@ -3654,6 +4700,11 @@
   ],
   "edges": [
     {
+      "from": "fuzz",
+      "kind": "file",
+      "to": "gpu_container"
+    },
+    {
       "from": "scripts",
       "kind": "file",
       "to": "gpu_container"
@@ -3672,13 +4723,19 @@
       "from": "tests",
       "fromTests": true,
       "kind": "file",
+      "to": "fuzz"
+    },
+    {
+      "from": "tests",
+      "fromTests": true,
+      "kind": "file",
       "to": "gpu_container"
     }
   ],
   "engine": "1.28.0",
   "generatedFrom": {
-    "commit": "eb1e7fbeba57ea620fbce12fed130b6a347b2cc0",
-    "tracked": 97
+    "commit": "8c1aa332e21211eef550987229758d356cbdee27",
+    "tracked": 105
   },
   "landings": [
     {
@@ -3690,6 +4747,16 @@
         }
       ],
       "target": ".claude/hooks",
+      "writers": []
+    },
+    {
+      "readers": [
+        {
+          "by": ".github/workflows/release.yml",
+          "confidence": "config"
+        }
+      ],
+      "target": "CHANGELOG.md",
       "writers": []
     },
     {
@@ -3789,7 +4856,7 @@
       "name": "gpu-container",
       "path": "npm/package.json",
       "role": "installed",
-      "roleFrom": "door Release, job npm, step Publish launcher with provenance (OIDC trusted publisher): npm install in npm",
+      "roleFrom": "door CI, job npm-check, step Audit and pack npm launcher: npm ci in npm",
       "version": "0.1.4"
     },
     {
@@ -3797,7 +4864,7 @@
       "path": "site/package.json",
       "private": true,
       "role": "installed",
-      "roleFrom": "door Deploy site to GitHub Pages, job build, step Install site dependencies: npm ci in site",
+      "roleFrom": "door CI, job npm-check, step Audit site dependencies: npm ci in site",
       "version": "0.0.1"
     }
   ],
@@ -3810,8 +4877,8 @@
       "name": "@mcptoolshop/npm-launcher",
       "purl": "pkg:npm/%40mcptoolshop/npm-launcher",
       "range": "^1.0.0",
-      "unknown": "no lockfile",
-      "version": null
+      "version": "1.2.0",
+      "versionFrom": "npm/package-lock.json"
     },
     {
       "field": "dependencies",
@@ -3880,6 +4947,6 @@
   ],
   "submodules": [],
   "symlinks": [],
-  "testFiles": 10,
+  "testFiles": 11,
   "unassigned": []
 }

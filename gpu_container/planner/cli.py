@@ -8,9 +8,9 @@ Exit code is verdict-coded (ANDON): 0 = ship, 3 = refuse. The profile.json comes
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sys
-from typing import List, Optional
 
 from ..errors import GpuContainerError, guard
 from ..profiler import model as model_mod
@@ -19,12 +19,10 @@ from .calibration import CalibrationModel, CalibrationStore
 from .placement import plan_llama_cpp
 
 
-def _main(argv: Optional[List[str]] = None) -> int:
+def _main(argv: list[str] | None = None) -> int:
     for _stream in (sys.stdout, sys.stderr):
-        try:
+        with contextlib.suppress(AttributeError, ValueError):
             _stream.reconfigure(encoding="utf-8")
-        except (AttributeError, ValueError):
-            pass
 
     ap = argparse.ArgumentParser(
         prog="gpu-container-plan",
@@ -49,22 +47,22 @@ def _main(argv: Optional[List[str]] = None) -> int:
     args = ap.parse_args(argv)
 
     try:
-        with open(args.profile, "r", encoding="utf-8") as f:
+        with open(args.profile, encoding="utf-8") as f:
             prof = Profile.from_json(f.read())
-    except FileNotFoundError:
+    except FileNotFoundError as exc:
         raise GpuContainerError("IO_PROFILE_NOT_FOUND", f"profile not found: {args.profile}",
-                                hint="run `gpu-container-profile -o profile.json` first (in-container)")
+                                hint="run `gpu-container-profile -o profile.json` first (in-container)") from exc
     except (ValueError, OSError) as e:
         raise GpuContainerError("INPUT_BAD_PROFILE", f"could not read {args.profile}",
-                                hint="expected a profile.json from gpu-container-profile", cause=str(e))
+                                hint="expected a profile.json from gpu-container-profile", cause=str(e)) from e
 
     if args.model_config:
         try:
-            with open(args.model_config, "r", encoding="utf-8") as f:
+            with open(args.model_config, encoding="utf-8") as f:
                 cfg = json.load(f)
         except (OSError, ValueError) as e:
             raise GpuContainerError("INPUT_BAD_MODEL_CONFIG", f"could not read {args.model_config}",
-                                    hint="expected a HuggingFace config.json", cause=str(e))
+                                    hint="expected a HuggingFace config.json", cause=str(e)) from e
         prof.model = model_mod.analyze_config(cfg, name=args.model_name, quant=args.quant or "gguf-q4_k_m")
     elif args.quant and prof.model is not None:
         prof.model.quant = args.quant
@@ -93,7 +91,7 @@ def _main(argv: Optional[List[str]] = None) -> int:
     return 0 if plan.verdict == "ship" else 3
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     return guard(_main, argv)
 
 

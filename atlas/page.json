@@ -11,6 +11,7 @@
     {
       "doors": 8,
       "importedBy": [
+        "fuzz",
         "scripts"
       ],
       "importedByTests": [
@@ -24,7 +25,7 @@
       ]
     },
     {
-      "doors": 1,
+      "doors": 2,
       "importedBy": [],
       "importedByTests": [],
       "kind": "part",
@@ -33,63 +34,133 @@
       "spawnedBy": [
         "scripts"
       ]
+    },
+    {
+      "doors": 2,
+      "importedBy": [],
+      "importedByTests": [
+        "tests"
+      ],
+      "kind": "part",
+      "name": "fuzz",
+      "partLabel": "fuzz"
+    },
+    {
+      "doors": 2,
+      "importedBy": [],
+      "importedByTests": [],
+      "kind": "part",
+      "name": "npm",
+      "partLabel": "npm"
+    },
+    {
+      "doors": 2,
+      "importedBy": [],
+      "importedByTests": [],
+      "kind": "part",
+      "name": "scripts",
+      "partLabel": "scripts"
     }
   ],
   "changes": {
     "fileCounts": {
-      "added": 0,
+      "added": 8,
       "assigned": 0,
-      "changed": 3,
+      "changed": 29,
       "moved": 0,
-      "parts": 2,
+      "parts": 7,
       "removed": 0,
       "unassigned": 0
     },
     "items": [
       {
+        "kind": "import-added",
+        "sentence": "fuzz now imports gpu_container.",
+        "subjects": [
+          "fuzz",
+          "gpu_container"
+        ]
+      },
+      {
+        "kind": "import-added",
+        "sentence": "tests now imports fuzz.",
+        "subjects": [
+          "tests",
+          "fuzz"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "CI's pull request trigger no longer names `.github/workflows/**`, `atlas/**`, `gpu_container/**`, `pyproject.toml`, `scripts/**`, `site/astro.config.mjs`, `site/package-lock.json`, `site/package.json` and `tests/**`.",
+        "subjects": [
+          ".github/workflows/ci.yml"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "CI's push trigger now also names `Dockerfile`, `fuzz/**`, `main`, `npm/bin/**`, `npm/package-lock.json`, `npm/package.json` and `uv.lock`.",
+        "subjects": [
+          ".github/workflows/ci.yml"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "CI now also runs scripts/gen_calibration_seed.py.",
+        "subjects": [
+          ".github/workflows/ci.yml",
+          "scripts/gen_calibration_seed.py"
+        ]
+      },
+      {
+        "kind": "door",
+        "sentence": "And 6 more changes to doors.",
+        "subjects": []
+      },
+      {
+        "kind": "landing",
+        "sentence": "CHANGELOG.md is now read by .github/workflows/release.yml.",
+        "subjects": [
+          "CHANGELOG.md",
+          ".github/workflows/release.yml"
+        ]
+      },
+      {
+        "kind": "part",
+        "sentence": "fuzz is a new part, drawn from `fuzz/**`.",
+        "subjects": [
+          "fuzz"
+        ]
+      },
+      {
         "kind": "counts",
-        "sentence": "Nothing structural changed since 2026-11-11; 3 files changed content.",
+        "sentence": "8 files added and 29 changed content, across 7 parts.",
         "subjects": []
       }
     ],
     "since": {
-      "commit": "d53570145523a66e5b4c3076346fd6d1157ae3b4",
-      "generatedAt": "2026-11-11T22:18:56.958Z"
+      "commit": "eb1e7fbeba57ea620fbce12fed130b6a347b2cc0",
+      "generatedAt": "2026-12-05T18:16:53.819Z"
     },
-    "unchanged": true
+    "unchanged": false
   },
-  "changesTogether": [
-    {
-      "a": "gpu_container/__init__.py",
-      "b": "npm/bin/gpu-container.js",
-      "either": 6,
-      "partLabels": [
-        "gpu_container",
-        "npm"
-      ],
-      "parts": [
-        "gpu_container",
-        "npm"
-      ],
-      "relation": "none",
-      "shared": 4
-    }
-  ],
+  "changesTogether": [],
   "changesTogetherNote": [
-    "Confidence is low: fewer than 25 source files reach 10 revisions in the window.",
-    "Window: 180 days; a pair counts from 3 shared commits, since 0 source files reach 10 revisions; the floor rises to 10 when 25 do."
+    "Window: 180 days; a pair counts from 3 shared commits, since the window holds fewer than 30 qualifying commits."
   ],
   "changesTogetherWithTests": 0,
-  "commit": "eb1e7fbeba57ea620fbce12fed130b6a347b2cc0",
+  "commit": "8c1aa332e21211eef550987229758d356cbdee27",
   "defaultBranch": "main",
-  "derived": "10 parts, mostly Python (33 files), JavaScript (3), CSS (2), TypeScript (2) and Astro (1). Work enters through 10 doors; the busiest is CI, which reaches 3 parts. It publishes to PyPI, gpu-container to npm, and a container image. It deploys a site to GitHub Pages. People run gpu-container, gpu-container-concentration, gpu-container-plan, gpu-container-profile, gpu-container-receipt and gpu-container-watchdog.",
+  "derived": "11 parts, mostly Python (36 files), JavaScript (3), CSS (2), TypeScript (2) and Astro (1). Work enters through 11 doors; CI and Release each reach 5 parts, and CI is followed because a pull request goes through it. It publishes to PyPI, gpu-container to npm, and a container image. It deploys a site to GitHub Pages. People run gpu-container, gpu-container-concentration, gpu-container-plan, gpu-container-profile, gpu-container-receipt and gpu-container-watchdog.",
   "doors": [
     {
       "checks": [
-        "gpu_container/"
+        "gpu_container/",
+        "npm/bin/gpu-container.js",
+        "fuzz/",
+        "scripts/"
       ],
-      "checksCount": 1,
-      "checksMore": 0,
+      "checksCount": 4,
+      "checksMore": 3,
       "file": ".github/workflows/ci.yml",
       "id": ".github/workflows/ci.yml",
       "landings": [],
@@ -97,56 +168,87 @@
       "pushes": false,
       "reach": [
         {
+          "boundary": "fuzz",
+          "depth": 0,
+          "files": 2
+        },
+        {
           "boundary": "gpu_container",
           "depth": 0,
           "files": 20
         },
         {
-          "boundary": "scripts",
+          "boundary": "npm",
           "depth": 0,
           "files": 1
         },
         {
+          "boundary": "scripts",
+          "depth": 0,
+          "files": 3
+        },
+        {
           "boundary": "tests",
           "depth": 0,
-          "files": 10
+          "files": 11
         }
       ],
       "runs": [
         "gpu_container/watchdog.py",
+        "scripts/gen_calibration_seed.py",
         "scripts/verify.py",
         "tests/"
       ],
-      "runsCount": 3,
-      "runsMore": 0,
+      "runsCount": 4,
+      "runsMore": 11,
       "sends": [],
       "stages": [],
       "triggers": [
-        "on a pull request touching 9 paths",
-        "on a push touching 9 paths",
+        "on a pull request",
+        "on a push to main touching 15 paths",
         "or by hand"
       ]
     },
     {
-      "builds": [
-        "gpu_container/__main__.py"
-      ],
       "checks": [
-        "gpu_container/"
+        "gpu_container/",
+        "fuzz/",
+        "scripts/"
       ],
-      "checksCount": 1,
+      "checksCount": 3,
       "checksMore": 0,
       "file": ".github/workflows/release.yml",
+      "held": [
+        {
+          "builds": [
+            "gpu_container/__main__.py"
+          ],
+          "checks": [],
+          "checksMore": 0,
+          "lead": "on a run by hand with dry_run false",
+          "packs": [
+            "LICENSE",
+            "README.md",
+            "pyproject.toml",
+            "uv.lock"
+          ],
+          "runs": [
+            "gpu_container/profiler/cli.py"
+          ],
+          "runsMore": 0,
+          "when": "(on a run by hand, only with dry_run false)"
+        }
+      ],
       "id": ".github/workflows/release.yml",
       "landings": [],
       "name": "Release",
-      "packs": [
-        "LICENSE",
-        "README.md",
-        "pyproject.toml"
-      ],
       "pushes": false,
       "reach": [
+        {
+          "boundary": "fuzz",
+          "depth": 0,
+          "files": 2
+        },
         {
           "boundary": "gpu_container",
           "depth": 0,
@@ -155,21 +257,31 @@
         {
           "boundary": "root",
           "depth": 0,
+          "files": 4
+        },
+        {
+          "boundary": "scripts",
+          "depth": 0,
           "files": 3
+        },
+        {
+          "boundary": "tests",
+          "depth": 0,
+          "files": 11
         }
       ],
       "runs": [
-        "gpu_container/profiler/cli.py"
+        "tests/"
       ],
       "runsCount": 1,
       "runsMore": 0,
       "sends": [
-        "publishes to PyPI, gpu-container to npm, and a container image",
-        "builds gpu_container/__main__.py into binaries for darwin-arm64, linux-x64 and win-x64 and uploads them to the release"
+        "builds gpu_container/__main__.py into binaries for darwin-arm64, linux-x64 and win-x64 and uploads them to the release",
+        "publishes to PyPI, gpu-container to npm, and a container image, and creates a GitHub release, (on a run by hand, only with dry_run false)"
       ],
       "stages": [],
       "triggers": [
-        "when a release is published",
+        "when a tag matching `v*.*.*` is pushed",
         "or by hand"
       ]
     },
@@ -201,6 +313,29 @@
       "stages": [],
       "triggers": [
         "on a push to main touching 2 paths",
+        "or by hand"
+      ]
+    },
+    {
+      "checks": [],
+      "checksCount": 0,
+      "checksMore": 0,
+      "file": ".github/workflows/scorecard.yml",
+      "id": ".github/workflows/scorecard.yml",
+      "landings": [],
+      "name": "OpenSSF Scorecard",
+      "pushes": false,
+      "reach": [],
+      "runs": [],
+      "runsCount": 0,
+      "runsMore": 0,
+      "sends": [
+        "uploads a SARIF report to code scanning"
+      ],
+      "stages": [],
+      "triggers": [
+        "on a `branch_protection_rule` event",
+        "on a schedule (`41 17 * * 1`), Monday at 17:41 UTC",
         "or by hand"
       ]
     },
@@ -392,6 +527,21 @@
   "duplicatesNote": [],
   "edges": [
     {
+      "from": "fuzz",
+      "fromTests": false,
+      "to": "gpu_container"
+    },
+    {
+      "from": "scripts",
+      "fromTests": false,
+      "to": "gpu_container"
+    },
+    {
+      "from": "tests",
+      "fromTests": true,
+      "to": "fuzz"
+    },
+    {
       "from": "tests",
       "fromTests": true,
       "to": "gpu_container"
@@ -399,12 +549,12 @@
   ],
   "engine": "1.28.0",
   "generated": [],
-  "generatedAt": "2026-12-05T18:16:53.819Z",
+  "generatedAt": "2026-12-08T20:02:31.016Z",
   "limits": [
     "2 imports could not be resolved: `.claude/hooks/pre-tool-use.mjs` imports `../../E:/AI/role-os/src/hooks.mjs`, which is not in this repository; `gpu_container/__main__.py` imports a path built at run time.",
     "4 writes and 5 reads use paths built at run time and are not named here.",
     "11 writes and 12 reads go to a path their caller passes, not to this repository.",
-    "Statistics confidence is low: fewer than 25 source files reach 10 revisions in the window."
+    "Statistics confidence is low: fewer than 30 qualifying commits in the window, and fewer than 25 source files reach 10 revisions."
   ],
   "mainDoor": ".github/workflows/ci.yml",
   "partLabels": {
@@ -412,6 +562,7 @@
     ".github": ".github",
     "assets": "assets",
     "docs": "docs",
+    "fuzz": "fuzz",
     "gpu_container": "gpu_container",
     "npm": "npm",
     "root": "the repository root",
@@ -419,10 +570,74 @@
     "site": "the site",
     "tests": "tests"
   },
-  "parts": 10,
+  "parts": 11,
   "readers": [],
   "repo": "mcp-tool-shop-org/gpu-container",
-  "sequences": [],
+  "sequences": [
+    {
+      "entry": "main",
+      "file": "scripts/gen_calibration_seed.py",
+      "inner": [
+        {
+          "file": "gpu_container/planner/placement.py",
+          "name": "plan_llama_cpp",
+          "part": "gpu_container",
+          "partLabel": "gpu_container",
+          "phrase": "`plan_llama_cpp`",
+          "steps": [
+            {
+              "name": "bytes_per_weight",
+              "part": "gpu_container",
+              "partLabel": "gpu_container",
+              "phrase": "`bytes_per_weight`"
+            },
+            {
+              "name": "non_expert_bytes_per_weight",
+              "part": "gpu_container",
+              "partLabel": "gpu_container",
+              "phrase": "`non_expert_bytes_per_weight`"
+            },
+            {
+              "name": "PlacementPlan",
+              "part": "gpu_container",
+              "partLabel": "gpu_container",
+              "phrase": "`PlacementPlan`"
+            }
+          ]
+        }
+      ],
+      "part": "scripts",
+      "partLabel": "scripts",
+      "phrase": "`main`",
+      "steps": [
+        {
+          "count": 5,
+          "name": null,
+          "part": "gpu_container",
+          "partLabel": "gpu_container",
+          "phrase": "`schema.py`"
+        },
+        {
+          "name": "analyze_config",
+          "part": "gpu_container",
+          "partLabel": "gpu_container",
+          "phrase": "`analyze_config`"
+        },
+        {
+          "name": "plan_llama_cpp",
+          "part": "gpu_container",
+          "partLabel": "gpu_container",
+          "phrase": "`plan_llama_cpp`"
+        },
+        {
+          "name": "CalibrationPoint",
+          "part": "gpu_container",
+          "partLabel": "gpu_container",
+          "phrase": "`CalibrationPoint`"
+        }
+      ]
+    }
+  ],
   "startDoor": ".github/workflows/ci.yml",
   "startHere": [
     ".github/workflows/ci.yml",
@@ -431,13 +646,14 @@
   ],
   "summary": null,
   "summaryFrom": null,
-  "testFiles": 10,
+  "testFiles": 11,
   "testedBy": {
-    "gpu_container": 10,
+    "fuzz": 1,
+    "gpu_container": 11,
     "npm": 0,
     "scripts": 0
   },
-  "testedCodeParts": 3,
+  "testedCodeParts": 4,
   "unnamedWrites": 4,
   "unread": [],
   "unreadFiles": 0,

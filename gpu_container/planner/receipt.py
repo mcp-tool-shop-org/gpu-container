@@ -10,15 +10,28 @@ is a real run on the GPU.
 from __future__ import annotations
 
 import json
-from typing import List, Optional
+import math
+from typing import Any
 
 from ..profiler.schema import PlacementPlan, Receipt
 from .activation import ConcentrationReport
 from .calibration import CalibrationPoint
 
 
-def parse_llama_bench(stdout: str) -> List[dict]:
+def _finite_float(val: Any) -> float | None:
+    if isinstance(val, bool) or val is None:
+        return None
+    try:
+        f = float(val)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) else None
+
+
+def parse_llama_bench(stdout: str) -> list[dict]:
     """Parse `llama-bench -o json` output into [{test, n_cpu_moe, n_gpu_layers, avg_ts}, ...]."""
+    if not isinstance(stdout, str):
+        return []
     # The JSON array may be embedded in other log lines; extract the outermost [...] span.
     s, e = stdout.find("["), stdout.rfind("]")
     if s < 0 or e < 0 or e <= s:
@@ -26,6 +39,8 @@ def parse_llama_bench(stdout: str) -> List[dict]:
     try:
         rows = json.loads(stdout[s:e + 1])
     except ValueError:
+        return []
+    if not isinstance(rows, list):
         return []
     out = []
     for r in rows:
@@ -35,29 +50,31 @@ def parse_llama_bench(stdout: str) -> List[dict]:
             "test": r.get("test") or r.get("n_prompt") or "?",
             "n_cpu_moe": r.get("n_cpu_moe"),
             "n_gpu_layers": r.get("n_gpu_layers"),
-            "avg_ts": r.get("avg_ts"),
+            "avg_ts": _finite_float(r.get("avg_ts")),
             "model": r.get("model_filename") or r.get("model_type"),
         })
     return out
 
 
-def _pick(rows: List[dict], prefix: str) -> Optional[float]:
+def _pick(rows: list[dict], prefix: str) -> float | None:
     """Average tok/s for the first row whose `test` starts with `prefix` (tg=decode, pp=prefill)."""
     for r in rows:
         t = str(r.get("test", ""))
-        if t.startswith(prefix) and r.get("avg_ts") is not None:
-            return float(r["avg_ts"])
+        if t.startswith(prefix):
+            v = _finite_float(r.get("avg_ts"))
+            if v is not None:
+                return v
     return None
 
 
 def build_receipt(
     plan: PlacementPlan,
-    decode_tok_s: Optional[float],
-    prefill_tok_s: Optional[float] = None,
-    vram_used_mib: Optional[float] = None,
-    method: Optional[str] = None,
-    concentration: Optional[ConcentrationReport] = None,
-    peaks: Optional[dict] = None,
+    decode_tok_s: float | None,
+    prefill_tok_s: float | None = None,
+    vram_used_mib: float | None = None,
+    method: str | None = None,
+    concentration: ConcentrationReport | None = None,
+    peaks: dict | None = None,
 ) -> Receipt:
     """Pair a measured run with the plan's forecast(s) -> a Receipt.
 
@@ -70,14 +87,18 @@ def build_receipt(
     `peaks` (a dict from `gpu-container-watchdog run --peaks-out`) folds the run's SAFETY ENVELOPE
     into the receipt — peak power / host-mem / VRAM — proving the run stayed inside the rig's limits.
     """
-    pred = plan.predicted_decode_tok_s                                    # calibrated forecast
-    ceiling = plan.ceiling_decode_tok_s or plan.predicted_decode_tok_s    # roofline upper bound
+    decode_tok_s = _finite_float(decode_tok_s)
+    prefill_tok_s = _finite_float(prefill_tok_s)
+    vram_used_mib = _finite_float(vram_used_mib)
+    pred = _finite_float(plan.predicted_decode_tok_s)                                    # calibrated forecast
+    ceiling = _finite_float(plan.ceiling_decode_tok_s) or pred                            # roofline upper bound
     err = round(100.0 * (decode_tok_s - pred) / pred, 1) if (decode_tok_s and pred) else None
     eff_pct = round(100.0 * decode_tok_s / ceiling, 1) if (decode_tok_s and ceiling) else None
-    lo, hi = plan.predicted_band_low_tok_s, plan.predicted_band_high_tok_s
+    lo = _finite_float(plan.predicted_band_low_tok_s)
+    hi = _finite_float(plan.predicted_band_high_tok_s)
     within = (lo <= decode_tok_s <= hi) if (decode_tok_s and lo is not None and hi is not None) else None
 
-    notes: List[str] = []
+    notes: list[str] = []
     if eff_pct is not None:
         notes.append(f"realized {eff_pct:.0f}% of the roofline ceiling ({decode_tok_s:.1f} of {ceiling:.0f} tok/s) "
                      f"— this efficiency is the calibration seed for the next plan.")
@@ -94,21 +115,33 @@ def build_receipt(
     if concentration is not None:
         helps = ("a per-expert cache COULD help this workload" if concentration.cache_helps
                  else "routing is near-uniform — a per-expert cache would NOT help this workload")
-        notes.append(f"routing de-risk: {helps} (need {concentration.hot_frac_for_coverage:.0%} of experts for "
-                     f"{concentration.coverage_target:.0%} coverage; concentration {concentration.concentration_score:.2f}, "
-                     f"top expert {concentration.top1_share:.1%}).")
-    if peaks:
+        notes.append(
+            f"routing de-risk: {helps} (need {concentration.hot_frac_for_coverage:.0%} of experts for "
+            f"{concentration.coverage_target:.0%} coverage; "
+            f"concentration {concentration.concentration_score:.2f}, "
+            f"top expert {concentration.top1_share:.1%})."
+        )
+    safe_peaks = peaks if isinstance(peaks, dict) else {}
+    peak_host = _finite_float(safe_peaks.get("peak_host_mem_pct"))
+    peak_pwr = _finite_float(safe_peaks.get("peak_gpu_power_pct"))
+    peak_temp = _finite_float(safe_peaks.get("peak_gpu_temp_c"))
+    peak_vram = _finite_float(safe_peaks.get("peak_gpu_vram_used_mib"))
+    min_avail = _finite_float(safe_peaks.get("min_host_avail_mib"))
+    raw_samples = safe_peaks.get("samples")
+    safety_samples = raw_samples if isinstance(raw_samples, int) and not isinstance(raw_samples, bool) else None
+    stayed = safe_peaks.get("stayed_within_envelope")
+    stayed = stayed if isinstance(stayed, bool) else None
+    if safe_peaks:
         env = []
-        if peaks.get("peak_host_mem_pct") is not None:
-            env.append(f"peak host-mem {peaks['peak_host_mem_pct']:.0f}%")
-        if peaks.get("peak_gpu_power_pct") is not None:
-            env.append(f"peak power {peaks['peak_gpu_power_pct']:.0f}%")
-        if peaks.get("peak_gpu_vram_used_mib") is not None:
-            env.append(f"peak VRAM {peaks['peak_gpu_vram_used_mib'] / 1024:.1f} GiB")
-        stayed = peaks.get("stayed_within_envelope")
+        if peak_host is not None:
+            env.append(f"peak host-mem {peak_host:.0f}%")
+        if peak_pwr is not None:
+            env.append(f"peak power {peak_pwr:.0f}%")
+        if peak_vram is not None:
+            env.append(f"peak VRAM {peak_vram / 1024:.1f} GiB")
         tail = ("stayed within the safety envelope" if stayed else
                 "BREACHED the safety envelope — aborted mid-run") if stayed is not None else "envelope recorded"
-        notes.append(f"safety: {', '.join(env) or 'no peaks'} over {peaks.get('samples', 0)} watchdog polls "
+        notes.append(f"safety: {', '.join(env) or 'no peaks'} over {safety_samples or 0} watchdog polls "
                      f"— {tail}.")
     return Receipt(
         runtime=plan.runtime, n_cpu_moe=plan.n_cpu_moe,
@@ -121,13 +154,13 @@ def build_receipt(
         routing_cache_helps=concentration.cache_helps if concentration else None,
         routing_hot_frac_for_coverage=round(concentration.hot_frac_for_coverage, 3) if concentration else None,
         routing_concentration=round(concentration.concentration_score, 3) if concentration else None,
-        peak_gpu_power_pct=(peaks or {}).get("peak_gpu_power_pct"),
-        peak_gpu_temp_c=(peaks or {}).get("peak_gpu_temp_c"),
-        peak_gpu_vram_used_mib=(peaks or {}).get("peak_gpu_vram_used_mib"),
-        peak_host_mem_pct=(peaks or {}).get("peak_host_mem_pct"),
-        min_host_avail_mib=(peaks or {}).get("min_host_avail_mib"),
-        safety_samples=(peaks or {}).get("samples"),
-        stayed_within_envelope=(peaks or {}).get("stayed_within_envelope"),
+        peak_gpu_power_pct=peak_pwr,
+        peak_gpu_temp_c=peak_temp,
+        peak_gpu_vram_used_mib=peak_vram,
+        peak_host_mem_pct=peak_host,
+        min_host_avail_mib=min_avail,
+        safety_samples=safety_samples,
+        stayed_within_envelope=stayed,
         method=method, notes=notes,
     )
 
@@ -136,10 +169,10 @@ def plan_to_calibration_point(
     plan: PlacementPlan,
     measured_decode_tok_s: float,
     model_name: str,
-    quant: Optional[str] = None,
-    created: Optional[str] = None,
-    rig: Optional[str] = None,
-    source: Optional[str] = None,
+    quant: str | None = None,
+    created: str | None = None,
+    rig: str | None = None,
+    source: str | None = None,
 ) -> CalibrationPoint:
     """Distill a (plan, measured-decode) pair into a CalibrationPoint for the store — the loop's
     write-back. The ceiling comes from the plan (so efficiency is measured/ceiling); the bandwidth

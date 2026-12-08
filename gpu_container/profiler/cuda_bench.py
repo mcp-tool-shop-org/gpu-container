@@ -21,7 +21,6 @@ from __future__ import annotations
 import ctypes
 import statistics
 from ctypes.util import find_library
-from typing import Optional
 
 # --- CUDA Runtime constants ------------------------------------------------------------
 _cudaSuccess = 0
@@ -39,11 +38,11 @@ _CUDART_NAMES = [
     "cudart64_13.dll", "cudart64_12.dll",
 ]
 
-_cudart: Optional[ctypes.CDLL] = None
-_load_error: Optional[str] = None
+_cudart: ctypes.CDLL | None = None
+_load_error: str | None = None
 
 
-def _load_cudart() -> Optional[ctypes.CDLL]:
+def _load_cudart() -> ctypes.CDLL | None:
     """Load libcudart once and pin the ctypes prototypes. Returns None if unavailable."""
     global _cudart, _load_error
     if _cudart is not None or _load_error is not None:
@@ -69,7 +68,7 @@ def _load_cudart() -> Optional[ctypes.CDLL]:
 
     cvp, cvpp = ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)
     ci, cipp = ctypes.c_int, ctypes.POINTER(ctypes.c_int)
-    cf, cfp = ctypes.c_float, ctypes.POINTER(ctypes.c_float)
+    cfp = ctypes.POINTER(ctypes.c_float)
     csz = ctypes.c_size_t
 
     sigs = {
@@ -118,7 +117,7 @@ def available() -> bool:
     return rc == _cudaSuccess and cnt.value > 0
 
 
-def runtime_version() -> Optional[str]:
+def runtime_version() -> str | None:
     lib = _load_cudart()
     if lib is None:
         return None
@@ -129,13 +128,13 @@ def runtime_version() -> Optional[str]:
     return f"{v.value // 1000}.{(v.value % 1000) // 10}"
 
 
-def load_error() -> Optional[str]:
+def load_error() -> str | None:
     _load_cudart()
     return _load_error
 
 
 # --- PCIe bandwidth --------------------------------------------------------------------
-def _time_copies(lib, dst, src, nbytes, kind, iters) -> Optional[list]:
+def _time_copies(lib, dst, src, nbytes, kind, iters) -> list | None:
     """Return per-iteration milliseconds for cudaMemcpy, timed by cudaEvent. None on failure."""
     start, stop = ctypes.c_void_p(), ctypes.c_void_p()
     if lib.cudaEventCreate(ctypes.byref(start)) != _cudaSuccess:

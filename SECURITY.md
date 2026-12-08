@@ -10,7 +10,9 @@ Once 1.0.0 ships, the latest minor release is supported.
 
 ## Reporting a Vulnerability
 
-Email: **64996768+mcp-tool-shop@users.noreply.github.com**
+Please report security issues privately using GitHub's private vulnerability reporting:
+[Report a vulnerability](https://github.com/mcp-tool-shop-org/gpu-container/security/advisories/new)
+or email **64996768+mcp-tool-shop@users.noreply.github.com**.
 
 Include:
 - Description of the vulnerability
@@ -24,7 +26,7 @@ Include:
 |--------|--------|
 | Acknowledge report | 48 hours |
 | Assess severity | 7 days |
-| Release fix | 30 days |
+| Release fix / coordinated disclosure | 30 days target (90 days max SLA) |
 
 These are best-effort targets for a small studio project, not a contractual SLA.
 

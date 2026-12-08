@@ -13,10 +13,10 @@ honest refusal downstream depends on honest inputs.
 """
 from __future__ import annotations
 
+import contextlib
 import os
 import platform
 import subprocess
-from typing import List, Optional
 
 from . import cuda_bench, nvme_bench
 from .schema import BandwidthInfo, GpuInfo, HardwareProfile, MemoryInfo, PlatformInfo
@@ -27,7 +27,7 @@ _SMI_FIELDS = [
 ]
 
 
-def _nvidia_smi_query() -> Optional[List[str]]:
+def _nvidia_smi_query() -> list[str] | None:
     try:
         out = subprocess.run(
             ["nvidia-smi", f"--query-gpu={','.join(_SMI_FIELDS)}",
@@ -42,14 +42,14 @@ def _nvidia_smi_query() -> Optional[List[str]]:
     return [c.strip() for c in out.stdout.strip().splitlines()[0].split(",")]
 
 
-def _as_int(s: Optional[str]) -> Optional[int]:
+def _as_int(s: str | None) -> int | None:
     try:
         return int(float(s))
     except (TypeError, ValueError):
         return None
 
 
-def _clean(s: Optional[str]) -> Optional[str]:
+def _clean(s: str | None) -> str | None:
     if not s or s in ("[Not Supported]", "[N/A]", "N/A"):
         return None
     return s
@@ -96,10 +96,8 @@ def _refine_vram_pynvml(gpu: GpuInfo) -> GpuInfo:
             except Exception:
                 pass
     finally:
-        try:
+        with contextlib.suppress(Exception):
             pynvml.nvmlShutdown()
-        except Exception:
-            pass
     return gpu
 
 
@@ -108,7 +106,7 @@ def detect_gpu() -> GpuInfo:
     if not vals or len(vals) < 4:
         gpu = GpuInfo(name="unknown (nvidia-smi unavailable)")
     else:
-        g = dict(zip(_SMI_FIELDS, vals + [None] * (len(_SMI_FIELDS) - len(vals))))
+        g = dict(zip(_SMI_FIELDS, vals + [None] * (len(_SMI_FIELDS) - len(vals)), strict=False))
         gpu = GpuInfo(
             name=_clean(g["name"]) or "unknown",
             vram_total_mib=_as_int(g["memory.total"]),
@@ -125,10 +123,10 @@ def detect_gpu() -> GpuInfo:
     return _refine_vram_pynvml(gpu)
 
 
-def _cgroup_container_token() -> Optional[str]:
+def _cgroup_container_token() -> str | None:
     """Return the container engine hinted by /proc/1/cgroup, or None."""
     try:
-        with open("/proc/1/cgroup", "r", encoding="utf-8", errors="ignore") as f:
+        with open("/proc/1/cgroup", encoding="utf-8", errors="ignore") as f:
             blob = f.read().lower()
     except OSError:
         return None
@@ -144,7 +142,7 @@ def _is_wsl2() -> bool:
     # containerization; combine with in_container to tell the two apart.
     for path in ("/proc/version", "/proc/sys/kernel/osrelease"):
         try:
-            with open(path, "r", encoding="utf-8", errors="ignore") as f:
+            with open(path, encoding="utf-8", errors="ignore") as f:
                 if "microsoft" in f.read().lower():
                     return True
         except OSError:
@@ -157,14 +155,14 @@ def detect_platform() -> PlatformInfo:
     dockerenv = os.path.exists("/.dockerenv") or os.path.exists("/run/.containerenv")
     cgroup_tok = _cgroup_container_token()
     in_container = dockerenv or cgroup_tok is not None
-    runtime: Optional[str] = "docker" if dockerenv else cgroup_tok
+    runtime: str | None = "docker" if dockerenv else cgroup_tok
     wsl2 = _is_wsl2()
 
     # GPU passthrough device differs by platform: /dev/nvidia* (native-Linux container, via
     # the NVIDIA Container Toolkit prestart hook) vs /dev/dxg (WSL2 — the GPU rides the
     # WDDM/DirectX path and NO /dev/nvidia* node exists, so checking only that gives a false
     # negative even though the GPU is fully usable; verified on this rig).
-    nvidia_runtime: Optional[bool] = None
+    nvidia_runtime: bool | None = None
     if in_container:
         nvidia_runtime = any(os.path.exists(p) for p in
                              ("/dev/nvidia0", "/dev/dxg", "/proc/driver/nvidia/version"))
@@ -193,7 +191,7 @@ def detect_memory() -> MemoryInfo:
         pass
     # Linux fallback without psutil
     try:
-        with open("/proc/meminfo", "r", encoding="utf-8") as f:
+        with open("/proc/meminfo", encoding="utf-8") as f:
             kb = {ln.split(":")[0]: ln.split()[1] for ln in f if ":" in ln}
         total = int(kb.get("MemTotal", 0)) / 1024**2
         avail = int(kb.get("MemAvailable", 0)) / 1024**2
@@ -203,7 +201,7 @@ def detect_memory() -> MemoryInfo:
         return MemoryInfo()
 
 
-def measure_bandwidth(bench_dir: Optional[str] = None) -> BandwidthInfo:
+def measure_bandwidth(bench_dir: str | None = None) -> BandwidthInfo:
     """Run the PCIe (cuda_bench) and NVMe (nvme_bench) measurements -> BandwidthInfo.
 
     Each axis fills in independently; an axis that cannot be measured stays `None` and its
@@ -220,7 +218,7 @@ def measure_bandwidth(bench_dir: Optional[str] = None) -> BandwidthInfo:
         nvme_rand_qd1_read_mbps=nvme.get("rand_qd1_mbps"),
     )
 
-    methods: List[str] = []
+    methods: list[str] = []
     if bw.pcie_h2d_gbps is not None:
         methods.append("pcie:cudaMemcpy-pinned-cudaEvent")
     else:
@@ -289,7 +287,7 @@ def _probe_pinnable(mem: MemoryInfo) -> None:
 
 
 def profile_hardware(created: str, run_benches: bool = True,
-                     bench_dir: Optional[str] = None) -> HardwareProfile:
+                     bench_dir: str | None = None) -> HardwareProfile:
     gpu = detect_gpu()
     plat = detect_platform()
     mem = detect_memory()

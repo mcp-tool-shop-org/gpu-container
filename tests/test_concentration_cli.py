@@ -6,8 +6,8 @@ imatrix capture run (ADR-0001), not here.
 """
 import json
 
-from gpu_container.planner.concentration_cli import main
 from gpu_container.planner.activation import ActivationTrace, LayerActivation
+from gpu_container.planner.concentration_cli import main
 
 
 def _write_trace(path, counts, n_layers=8, E=64):

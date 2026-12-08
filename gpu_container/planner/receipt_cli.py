@@ -16,31 +16,33 @@ bandwidth model itself is wrong — halt and fix assumptions, don't just recalib
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import sys
 from datetime import date
-from typing import List, Optional
 
 from ..errors import GpuContainerError, guard
 from ..profiler.schema import PlacementPlan
 from .calibration import CalibrationStore
-from .receipt import build_receipt, parse_llama_bench, plan_to_calibration_point
-from .receipt import _pick  # decode/prefill row selector
+from .receipt import (
+    _pick,  # decode/prefill row selector
+    build_receipt,
+    parse_llama_bench,
+    plan_to_calibration_point,
+)
 
 
-def _read(path: Optional[str]) -> str:
+def _read(path: str | None) -> str:
     if path in (None, "-"):
         return sys.stdin.read()
-    with open(path, "r", encoding="utf-8") as f:
+    with open(path, encoding="utf-8") as f:
         return f.read()
 
 
-def _main(argv: Optional[List[str]] = None) -> int:
+def _main(argv: list[str] | None = None) -> int:
     for _stream in (sys.stdout, sys.stderr):
-        try:
+        with contextlib.suppress(AttributeError, ValueError):
             _stream.reconfigure(encoding="utf-8")
-        except (AttributeError, ValueError):
-            pass
 
     ap = argparse.ArgumentParser(
         prog="gpu-container-receipt",
@@ -58,15 +60,28 @@ def _main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--created", default=date.today().isoformat(), help="ISO date stamp (default: today)")
     ap.add_argument("--rig", help="rig provenance for the calibration point")
     ap.add_argument("--source", help="free-text provenance (which run)")
-    ap.add_argument("--trace", help="ActivationTrace JSON — fold the per-expert routing de-risk verdict into the receipt")
+    ap.add_argument(
+        "--trace",
+        help="ActivationTrace JSON — fold the per-expert routing de-risk verdict into the receipt",
+    )
     ap.add_argument("--coverage", type=float, default=0.90, help="routing-coverage target for --trace (default 0.90)")
     ap.add_argument("--threshold", type=float, default=0.50, help="cache_helps threshold for --trace (default 0.50)")
-    ap.add_argument("--peaks", help="peak-metrics JSON from `gpu-container-watchdog run --peaks-out` — "
-                                    "fold the run's safety envelope (peak power/host-mem/VRAM) into the receipt")
+    ap.add_argument(
+        "--peaks",
+        help="peak-metrics JSON from `gpu-container-watchdog run --peaks-out` — "
+             "fold the run's safety envelope (peak power/host-mem/VRAM) into the receipt",
+    )
     ap.add_argument("-o", "--out", help="write the receipt JSON here (default: stdout)")
     args = ap.parse_args(argv)
 
-    plan = PlacementPlan.from_json(_read(args.plan))
+    try:
+        plan = PlacementPlan.from_json(_read(args.plan))
+    except FileNotFoundError as exc:
+        raise GpuContainerError("IO_PLAN_NOT_FOUND", f"plan not found: {args.plan}",
+                                hint="run `gpu-container-plan -o plan.json` first") from exc
+    except (ValueError, OSError) as e:
+        raise GpuContainerError("INPUT_BAD_PLAN", f"could not read {args.plan}",
+                                hint="expected a plan.json from gpu-container-plan", cause=str(e)) from e
 
     decode = args.decode_tok_s
     prefill = args.prefill_tok_s
@@ -96,7 +111,7 @@ def _main(argv: Optional[List[str]] = None) -> int:
     peaks = None
     if args.peaks:
         try:
-            with open(args.peaks, "r", encoding="utf-8") as f:
+            with open(args.peaks, encoding="utf-8") as f:
                 peaks = json.load(f)
         except (OSError, ValueError) as e:
             print(f"WARN: --peaks {args.peaks} could not be loaded ({e}); omitting the safety envelope.",
@@ -135,7 +150,7 @@ def _main(argv: Optional[List[str]] = None) -> int:
     return 0
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     return guard(_main, argv)
 
 

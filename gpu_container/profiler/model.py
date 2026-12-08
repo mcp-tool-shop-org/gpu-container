@@ -10,9 +10,32 @@ What's STUBBED (needs the file on disk / a download — a later Phase-1 step):
 """
 from __future__ import annotations
 
-from typing import Optional
+import math
+from typing import Any
 
 from .schema import ExpertInfo, ModelProfile
+
+
+def _pos_int(val: Any) -> int | None:
+    """Return a positive integer (rejecting bool, strings, non-finite floats, <=0), else None."""
+    if isinstance(val, bool) or val is None:
+        return None
+    if isinstance(val, int):
+        return val if val > 0 else None
+    if isinstance(val, float) and math.isfinite(val) and val > 0:
+        return int(val)
+    return None
+
+
+def _nonneg_int(val: Any, default: int = 0) -> int:
+    """Return a non-negative integer (rejecting bool, strings, non-finite floats), else default."""
+    if isinstance(val, bool) or val is None:
+        return default
+    if isinstance(val, int):
+        return val if val >= 0 else default
+    if isinstance(val, float) and math.isfinite(val) and val >= 0:
+        return int(val)
+    return default
 
 # dtype name -> bytes per element
 _DTYPE_BYTES = {
@@ -31,7 +54,12 @@ def kv_bytes_per_token(n_layers: int, n_kv_heads: int, head_dim: int, dtype_byte
     Per NVIDIA "Mastering LLM Techniques: Inference Optimization" (docker-knowledge
     throughput-prediction). GQA/MQA shrink this via n_kv_heads < n_attention_heads.
     """
-    return int(2 * n_layers * n_kv_heads * head_dim * dtype_bytes)
+    if not math.isfinite(dtype_bytes) or dtype_bytes <= 0:
+        dtype_bytes = 2.0
+    nl = max(0, int(n_layers))
+    nh = max(0, int(n_kv_heads))
+    hd = max(0, int(head_dim))
+    return int(2 * nl * nh * hd * dtype_bytes)
 
 
 def _dtype_bytes_from(cfg: dict) -> float:
@@ -51,7 +79,7 @@ _BPW = {
 }
 
 
-def bytes_per_weight(quant: Optional[str], dtype_bytes: float = 2.0) -> float:
+def bytes_per_weight(quant: str | None, dtype_bytes: float = 2.0) -> float:
     """Bytes per weight for a quant tag (e.g. 'gguf-q4_k_m' -> 0.60), or the dtype default."""
     if quant:
         k = quant.lower().replace("gguf-", "").replace("-", "_").strip()
@@ -67,7 +95,7 @@ def bytes_per_weight(quant: Optional[str], dtype_bytes: float = 2.0) -> float:
 _EXPERT_ONLY_QUANTS = {"mxfp4"}
 
 
-def non_expert_bytes_per_weight(quant: Optional[str], dtype_bytes: float = 2.0) -> float:
+def non_expert_bytes_per_weight(quant: str | None, dtype_bytes: float = 2.0) -> float:
     """Bytes/weight for the ALWAYS-RESIDENT (non-expert) tensors.
 
     Equal to the expert bpw for whole-model quants (Q4_K_M, Q8_0, ...). For expert-only quants
@@ -81,7 +109,7 @@ def non_expert_bytes_per_weight(quant: Optional[str], dtype_bytes: float = 2.0) 
     return bytes_per_weight(quant, dtype_bytes)
 
 
-def estimate_param_split(cfg: dict, num_experts: Optional[int]) -> Optional[dict]:
+def estimate_param_split(cfg: dict, num_experts: int | None) -> dict | None:
     """Closed-form param split from a HF config — no safetensors needed.
 
     Returns the two quantities the placement planner keys off:
@@ -91,29 +119,30 @@ def estimate_param_split(cfg: dict, num_experts: Optional[int]) -> Optional[dict
     Approximations (documented, receipt-confirmed): SwiGLU expert = 3·H·I; biases/norms omitted
     (sub-1%); a real GGUF may keep embeddings/output at higher precision than the headline quant.
     """
-    H = cfg.get("hidden_size")
-    L = cfg.get("num_hidden_layers")
+    H = _pos_int(cfg.get("hidden_size"))
+    L = _pos_int(cfg.get("num_hidden_layers"))
     if not (H and L):
         return None
-    n_heads = cfg.get("num_attention_heads") or 0
-    n_kv = cfg.get("num_key_value_heads") or n_heads
-    head_dim = cfg.get("head_dim") or (H // n_heads if n_heads else 0)
-    vocab = cfg.get("vocab_size") or 0
-    inter = cfg.get("intermediate_size") or 0
-    moe_inter = cfg.get("moe_intermediate_size") or inter
+    n_heads = _nonneg_int(cfg.get("num_attention_heads"))
+    n_kv = _pos_int(cfg.get("num_key_value_heads")) or n_heads
+    head_dim = _pos_int(cfg.get("head_dim")) or (H // n_heads if n_heads else 0)
+    vocab = _nonneg_int(cfg.get("vocab_size"))
+    inter = _nonneg_int(cfg.get("intermediate_size"))
+    moe_inter = _pos_int(cfg.get("moe_intermediate_size")) or inter
     tied = bool(cfg.get("tie_word_embeddings", False))
-    n_dense = cfg.get("first_k_dense_replace") or cfg.get("num_dense_layers") or 0
-    n_shared = cfg.get("n_shared_experts") or cfg.get("num_shared_experts") or 0
-    shared_inter = cfg.get("shared_expert_intermediate_size") or moe_inter
+    n_dense = _nonneg_int(cfg.get("first_k_dense_replace")) or _nonneg_int(cfg.get("num_dense_layers"))
+    n_shared = _nonneg_int(cfg.get("n_shared_experts")) or _nonneg_int(cfg.get("num_shared_experts"))
+    shared_inter = _pos_int(cfg.get("shared_expert_intermediate_size")) or moe_inter
+    experts = _pos_int(num_experts) or 0
 
-    n_moe_layers = max(0, L - n_dense) if num_experts else 0
+    n_moe_layers = max(0, L - n_dense) if experts else 0
     dense_count = L - n_moe_layers  # dense FFN layers (= n_dense for MoE, = L for dense models)
 
-    expert_each = 3 * H * moe_inter if (num_experts and moe_inter) else 0
-    expert_total = (num_experts or 0) * expert_each * n_moe_layers
+    expert_each = 3 * H * moe_inter if (experts and moe_inter) else 0
+    expert_total = experts * expert_each * n_moe_layers
 
     attn_total = (2 * H * n_heads * head_dim + 2 * H * n_kv * head_dim) * L  # q,o + k,v
-    router_total = (num_experts or 0) * H * n_moe_layers
+    router_total = experts * H * n_moe_layers
     shared_total = (n_shared * 3 * H * shared_inter) * n_moe_layers if n_shared else 0
     dense_ffn_total = (3 * H * inter) * dense_count
     embed = vocab * H
@@ -126,34 +155,44 @@ def estimate_param_split(cfg: dict, num_experts: Optional[int]) -> Optional[dict
     }
 
 
-def analyze_config(config: dict, name: Optional[str] = None, quant: Optional[str] = None) -> ModelProfile:
+def analyze_config(config: dict, name: str | None = None, quant: str | None = None) -> ModelProfile:
     """Build a ModelProfile from a HuggingFace-style config.json dict.
 
     Recognizes the common MoE keys across Mixtral / Qwen-MoE / DeepSeek-V2/V3 / OLMoE.
     Fields it cannot determine are left None (never guessed).
     """
-    name = name or config.get("_name_or_path") or config.get("model_type") or "unknown"
-    n_layers = config.get("num_hidden_layers")
-    n_attn_heads = config.get("num_attention_heads")
-    n_kv_heads = config.get("num_key_value_heads") or n_attn_heads
-    hidden = config.get("hidden_size")
-    head_dim = config.get("head_dim")
+    if not isinstance(config, dict):
+        raise ValueError(f"model config must be a JSON object, got {type(config).__name__}")
+    raw_name = name or config.get("_name_or_path") or config.get("model_type") or "unknown"
+    name = str(raw_name)
+    n_layers = _pos_int(config.get("num_hidden_layers"))
+    n_attn_heads = _pos_int(config.get("num_attention_heads"))
+    n_kv_heads = _pos_int(config.get("num_key_value_heads")) or n_attn_heads
+    hidden = _pos_int(config.get("hidden_size"))
+    head_dim = _pos_int(config.get("head_dim"))
     if head_dim is None and hidden and n_attn_heads:
         head_dim = hidden // n_attn_heads
     dtype_bytes = _dtype_bytes_from(config)
 
     # MoE detection — the key name varies by family
-    num_experts = (config.get("num_local_experts") or config.get("num_experts")
-                   or config.get("n_routed_experts"))
-    experts_per_token = (config.get("num_experts_per_tok") or config.get("num_experts_per_token")
-                         or config.get("moe_topk"))
+    num_experts = (
+        _pos_int(config.get("num_local_experts"))
+        or _pos_int(config.get("num_experts"))
+        or _pos_int(config.get("n_routed_experts"))
+    )
+    experts_per_token = (
+        _pos_int(config.get("num_experts_per_tok"))
+        or _pos_int(config.get("num_experts_per_token"))
+        or _pos_int(config.get("moe_topk"))
+    )
     is_moe = num_experts is not None
     split = estimate_param_split(config, num_experts)
+    shared_raw = _pos_int(config.get("n_shared_experts")) or _pos_int(config.get("num_shared_experts"))
     expert = ExpertInfo(
         is_moe=is_moe,
         num_experts=num_experts,
         experts_per_token=experts_per_token,
-        shared_params=config.get("n_shared_experts"),
+        shared_params=shared_raw,
         expert_params_each=(split or {}).get("expert_each") or None,
     )
 

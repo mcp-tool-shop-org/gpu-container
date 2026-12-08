@@ -14,7 +14,6 @@ and so a frozen binary only pulls what the chosen command needs.
 from __future__ import annotations
 
 import sys
-from typing import List, Optional
 
 # Absolute (not `from . import`): this module is the PyInstaller --onefile entry, run as a top-level
 # `__main__` with no parent package — a relative import raises "attempted relative import with no
@@ -42,7 +41,7 @@ _USAGE = (
 )
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if not argv or argv[0] in ("-h", "--help"):
         print(_USAGE)

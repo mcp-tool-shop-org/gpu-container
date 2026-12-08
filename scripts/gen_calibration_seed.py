@@ -20,11 +20,15 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from gpu_container.planner import plan_llama_cpp                      # noqa: E402
+from gpu_container.planner import plan_llama_cpp  # noqa: E402
 from gpu_container.planner.calibration import _SEED_PATH, CalibrationPoint  # noqa: E402
-from gpu_container.profiler import model as m                         # noqa: E402
-from gpu_container.profiler.schema import (                           # noqa: E402
-    GpuInfo, HardwareProfile, MemoryInfo, PlatformInfo, Profile,
+from gpu_container.profiler import model as m  # noqa: E402
+from gpu_container.profiler.schema import (  # noqa: E402
+    GpuInfo,
+    HardwareProfile,
+    MemoryInfo,
+    PlatformInfo,
+    Profile,
 )
 
 # Qwen3-30B-A3B (~30.5B): 48 layers, hidden 2048, moe FFN 768, 128 experts top-8.
@@ -80,7 +84,7 @@ def main(argv=None) -> int:
     rendered = json.dumps(payload, indent=2, ensure_ascii=False)
 
     if args.check:
-        with open(_SEED_PATH, "r", encoding="utf-8") as f:
+        with open(_SEED_PATH, encoding="utf-8") as f:
             current = f.read().strip()
         if current != rendered.strip():
             print("DRIFT: committed calibration_seed.json differs from regenerated. Re-run without --check.",

@@ -36,13 +36,14 @@ non-zero exit code (a job that failed on its own, no watchdog involvement).
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
+import math
 import platform
 import subprocess
 import sys
 import time
 from dataclasses import asdict, dataclass, field
-from typing import List, Optional
 
 from .errors import GpuContainerError, guard
 
@@ -64,19 +65,19 @@ class Thresholds:
 
 @dataclass
 class Sample:
-    gpu_power_w: Optional[float] = None
-    gpu_power_limit_w: Optional[float] = None
-    gpu_power_pct: Optional[float] = None
-    gpu_temp_c: Optional[float] = None
-    gpu_vram_used_mib: Optional[float] = None
-    gpu_vram_total_mib: Optional[float] = None
-    gpu_vram_pct: Optional[float] = None
-    gpu_util_pct: Optional[float] = None
-    gpu_count: Optional[int] = None      # GPUs seen; metrics above are the WORST-CASE across them
-    host_mem_pct: Optional[float] = None
-    host_avail_mib: Optional[float] = None
-    mem_source: Optional[str] = None     # "windows-host" | "wsl2-vm" | "linux" — what psutil read
-    notes: List[str] = field(default_factory=list)
+    gpu_power_w: float | None = None
+    gpu_power_limit_w: float | None = None
+    gpu_power_pct: float | None = None
+    gpu_temp_c: float | None = None
+    gpu_vram_used_mib: float | None = None
+    gpu_vram_total_mib: float | None = None
+    gpu_vram_pct: float | None = None
+    gpu_util_pct: float | None = None
+    gpu_count: int | None = None      # GPUs seen; metrics above are the WORST-CASE across them
+    host_mem_pct: float | None = None
+    host_avail_mib: float | None = None
+    mem_source: str | None = None     # "windows-host" | "wsl2-vm" | "linux" — what psutil read
+    notes: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -93,9 +94,9 @@ class Breach:
 @dataclass
 class WatchdogReport:
     verdict: str                 # "ok" | "warn" | "abort"
-    breaches: List[Breach] = field(default_factory=list)
-    sample: Optional[Sample] = None
-    action_taken: Optional[str] = None
+    breaches: list[Breach] = field(default_factory=list)
+    sample: Sample | None = None
+    action_taken: str | None = None
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -104,14 +105,15 @@ class WatchdogReport:
         return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
 
 
-def _num(s: str) -> Optional[float]:
+def _num(s: str) -> float | None:
     try:
-        return float((s or "").strip())
+        v = float((s or "").strip())
+        return v if math.isfinite(v) else None
     except ValueError:
-        return None   # "[N/A]" and friends -> unknown, never 0
+        return None   # "[N/A]" / "NaN" / "inf" -> unknown, never 0 or NaN-poisoned
 
 
-def _max(a: Optional[float], b: Optional[float]) -> Optional[float]:
+def _max(a: float | None, b: float | None) -> float | None:
     """None-safe max: a missing reading never lowers (or raises) a peak."""
     if b is None:
         return a
@@ -120,7 +122,7 @@ def _max(a: Optional[float], b: Optional[float]) -> Optional[float]:
     return max(a, b)
 
 
-def _min(a: Optional[float], b: Optional[float]) -> Optional[float]:
+def _min(a: float | None, b: float | None) -> float | None:
     if b is None:
         return a
     if a is None:
@@ -195,7 +197,7 @@ def _host_source() -> str:
         return "windows-host"
     for path in ("/proc/version", "/proc/sys/kernel/osrelease"):
         try:
-            with open(path, "r", encoding="utf-8", errors="ignore") as f:
+            with open(path, encoding="utf-8", errors="ignore") as f:
                 if "microsoft" in f.read().lower():
                     return "wsl2-vm"
         except OSError:
@@ -230,10 +232,10 @@ def sample() -> Sample:
 
 def evaluate(s: Sample, t: Thresholds) -> WatchdogReport:
     """Pure: a Sample + Thresholds -> ok/warn/abort + the breach list. None metrics are skipped."""
-    breaches: List[Breach] = []
+    breaches: list[Breach] = []
 
     def check_max(value, limit, name):
-        if value is None:
+        if value is None or not math.isfinite(value):
             return
         if value >= limit:
             breaches.append(Breach(name, value, limit, "abort"))
@@ -241,7 +243,7 @@ def evaluate(s: Sample, t: Thresholds) -> WatchdogReport:
             breaches.append(Breach(name, value, round(t.warn_fraction * limit, 1), "warn"))
 
     def check_min(value, limit, name):
-        if value is None:
+        if value is None or not math.isfinite(value):
             return
         if value <= limit:
             breaches.append(Breach(name, value, limit, "abort"))
@@ -272,16 +274,16 @@ class PeakTracker:
     Fed to the Receipt (A2) so a receipt can say 'decode 302 tok/s; peak host-mem 31%, peak power 41%
     — within envelope.' None-safe: a missing reading never moves a peak."""
     samples: int = 0
-    peak_gpu_power_pct: Optional[float] = None
-    peak_gpu_power_w: Optional[float] = None
-    peak_gpu_temp_c: Optional[float] = None
-    peak_gpu_vram_used_mib: Optional[float] = None
-    peak_gpu_vram_pct: Optional[float] = None
-    peak_gpu_util_pct: Optional[float] = None
-    peak_host_mem_pct: Optional[float] = None
-    min_host_avail_mib: Optional[float] = None
+    peak_gpu_power_pct: float | None = None
+    peak_gpu_power_w: float | None = None
+    peak_gpu_temp_c: float | None = None
+    peak_gpu_vram_used_mib: float | None = None
+    peak_gpu_vram_pct: float | None = None
+    peak_gpu_util_pct: float | None = None
+    peak_host_mem_pct: float | None = None
+    min_host_avail_mib: float | None = None
 
-    def update(self, s: Sample) -> "PeakTracker":
+    def update(self, s: Sample) -> PeakTracker:
         self.samples += 1
         self.peak_gpu_power_pct = _max(self.peak_gpu_power_pct, s.gpu_power_pct)
         self.peak_gpu_power_w = _max(self.peak_gpu_power_w, s.gpu_power_w)
@@ -351,17 +353,17 @@ def _terminate_job(proc, grace: float = 5.0) -> str:
 
 @dataclass
 class SuperviseResult:
-    job_rc: Optional[int]
+    job_rc: int | None
     verdict: str                 # "ok" | "abort"
     peaks: PeakTracker
     breached: bool = False
-    breach: Optional[WatchdogReport] = None
+    breach: WatchdogReport | None = None
 
 
-def supervise(command: List[str], t: Thresholds, *, interval: float = 5.0,
+def supervise(command: list[str], t: Thresholds, *, interval: float = 5.0,
               on_breach: str = "kill-job", popen=subprocess.Popen, sampler=sample,
               run=subprocess.run, sleep=time.sleep, emit=None,
-              max_polls: Optional[int] = None) -> SuperviseResult:
+              max_polls: int | None = None) -> SuperviseResult:
     """Launch `command`, poll metrics every `interval`s WHILE IT RUNS, and on a hard breach act:
     'kill-job' terminates the child (soft abort); anything else goes through execute_action
     (wsl-shutdown / docker-stop / ...) AND still stops the child. Tracks the run's peak envelope.
@@ -371,7 +373,7 @@ def supervise(command: List[str], t: Thresholds, *, interval: float = 5.0,
     """
     proc = popen(command)
     peaks = PeakTracker()
-    breach_report: Optional[WatchdogReport] = None
+    breach_report: WatchdogReport | None = None
     while True:
         if proc.poll() is not None:
             break                                       # job finished on its own
@@ -400,11 +402,16 @@ def supervise(command: List[str], t: Thresholds, *, interval: float = 5.0,
 def _human(r: WatchdogReport) -> str:
     s = r.sample
     bits = []
-    if s.gpu_power_pct is not None: bits.append(f"power {s.gpu_power_pct:.0f}%")
-    if s.gpu_temp_c is not None: bits.append(f"{s.gpu_temp_c:.0f}C")
-    if s.gpu_vram_pct is not None: bits.append(f"vram {s.gpu_vram_pct:.0f}%")
-    if s.host_mem_pct is not None: bits.append(f"host-mem {s.host_mem_pct:.0f}%")
-    if s.host_avail_mib is not None: bits.append(f"host-free {s.host_avail_mib / 1024:.1f}GiB")
+    if s.gpu_power_pct is not None:
+        bits.append(f"power {s.gpu_power_pct:.0f}%")
+    if s.gpu_temp_c is not None:
+        bits.append(f"{s.gpu_temp_c:.0f}C")
+    if s.gpu_vram_pct is not None:
+        bits.append(f"vram {s.gpu_vram_pct:.0f}%")
+    if s.host_mem_pct is not None:
+        bits.append(f"host-mem {s.host_mem_pct:.0f}%")
+    if s.host_avail_mib is not None:
+        bits.append(f"host-free {s.host_avail_mib / 1024:.1f}GiB")
     tag = f" [{s.mem_source}]" if s.mem_source else ""
     if s.gpu_count and s.gpu_count > 1:
         tag += f" [{s.gpu_count}GPU worst-case]"
@@ -436,14 +443,26 @@ def _add_threshold_args(p: argparse.ArgumentParser) -> None:
 def _thresholds_from_args(args: argparse.Namespace) -> Thresholds:
     t = Thresholds()
     if getattr(args, "config", None):
-        with open(args.config, "r", encoding="utf-8") as f:
-            for k, v in json.load(f).items():
-                if hasattr(t, k):
-                    setattr(t, k, float(v))   # unknown keys (e.g. "_comment") are ignored
+        try:
+            with open(args.config, encoding="utf-8") as f:
+                raw = json.load(f)
+        except (OSError, ValueError) as e:
+            raise GpuContainerError("INPUT_BAD_CONFIG", f"could not read {args.config}",
+                                    hint="expected a JSON object of threshold overrides", cause=str(e)) from e
+        if not isinstance(raw, dict):
+            raise GpuContainerError("INPUT_BAD_CONFIG", f"invalid config in {args.config}: expected JSON object")
+        for k, v in raw.items():
+            if hasattr(t, k):
+                if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+                    raise GpuContainerError("INPUT_BAD_CONFIG", f"invalid threshold '{k}' in {args.config}",
+                                            hint="threshold overrides must be finite numbers")
+                setattr(t, k, float(v))   # unknown keys (e.g. "_comment") are ignored
     for attr, val in [("power_pct_max", args.power_max), ("gpu_temp_c_max", args.temp_max),
                       ("vram_pct_max", args.vram_max), ("host_mem_pct_max", args.host_mem_max),
                       ("host_avail_mib_min", args.host_avail_min), ("warn_fraction", args.warn_fraction)]:
         if val is not None:
+            if not math.isfinite(val):
+                raise GpuContainerError("INPUT_BAD_THRESHOLD", f"invalid threshold for {attr}: {val}")
             setattr(t, attr, val)
     return t
 
@@ -489,12 +508,10 @@ def _run_supervise(args: argparse.Namespace) -> int:
     return 0
 
 
-def _main(argv: Optional[List[str]] = None) -> int:
+def _main(argv: list[str] | None = None) -> int:
     for _stream in (sys.stdout, sys.stderr):
-        try:
+        with contextlib.suppress(AttributeError, ValueError):
             _stream.reconfigure(encoding="utf-8")
-        except (AttributeError, ValueError):
-            pass
 
     ap = argparse.ArgumentParser(
         prog="gpu-container-watchdog",
@@ -514,11 +531,20 @@ def _main(argv: Optional[List[str]] = None) -> int:
     rp = sub.add_parser("run", help="supervise a command: launch it, poll metrics in parallel, act on a breach")
     _add_threshold_args(rp)
     rp.add_argument("--interval", type=float, default=5.0, help="poll seconds while the job runs (default 5)")
-    rp.add_argument("--on-breach", default="kill-job",
-                    help="kill-job (terminate the child — default) | wsl-shutdown | docker-stop:NAME | alert | command:CMD")
+    rp.add_argument(
+        "--on-breach",
+        default="kill-job",
+        help=(
+            "kill-job (terminate the child — default) | wsl-shutdown | "
+            "docker-stop:NAME | alert | command:CMD"
+        ),
+    )
     rp.add_argument("--json", action="store_true", help="emit the JSON report per poll")
     rp.add_argument("--log", help="append each poll as a JSONL line here (the rolling trajectory)")
-    rp.add_argument("--peaks-out", help="write the run's peak-metrics JSON here (feed to gpu-container-receipt --peaks)")
+    rp.add_argument(
+        "--peaks-out",
+        help="write the run's peak-metrics JSON here (feed to gpu-container-receipt --peaks)",
+    )
     rp.add_argument("--debug", action="store_true", help="show the full traceback on an unexpected error")
     rp.add_argument("command", nargs=argparse.REMAINDER, help="the command to supervise, after `--`")
 
@@ -555,7 +581,7 @@ def _main(argv: Optional[List[str]] = None) -> int:
         time.sleep(max(0.5, args.interval))
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     return guard(_main, argv)
 
 

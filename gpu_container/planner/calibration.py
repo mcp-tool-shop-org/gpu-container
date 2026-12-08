@@ -29,11 +29,12 @@ DIFFERENT mechanism than the planner's closed form) -- the EXTERNAL_VERIFIER dis
 from __future__ import annotations
 
 import json
+import math
 import os
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from statistics import median
-from typing import Iterable, List, Optional
 
 # Bundled seed: the measured Qwen3-30B-A3B receipts that ship with the package so a known shape
 # is calibrated out-of-the-box. Lives next to this module.
@@ -57,13 +58,13 @@ class CalibrationPoint:
     n_moe_layers: int
     ceiling_tok_s: float
     measured_tok_s: float
-    quant: Optional[str] = None
-    cpu_bw_gbps: Optional[float] = None
-    vram_bw_gbps: Optional[float] = None
-    ctx_len: Optional[int] = None
-    created: Optional[str] = None        # ISO date (passed in; runners have no clock)
-    rig: Optional[str] = None
-    source: Optional[str] = None         # provenance (which run / receipt)
+    quant: str | None = None
+    cpu_bw_gbps: float | None = None
+    vram_bw_gbps: float | None = None
+    ctx_len: int | None = None
+    created: str | None = None        # ISO date (passed in; runners have no clock)
+    rig: str | None = None
+    source: str | None = None         # provenance (which run / receipt)
 
     @property
     def regime(self) -> str:
@@ -71,11 +72,29 @@ class CalibrationPoint:
 
     @property
     def offload_fraction(self) -> float:
-        return (self.n_cpu_moe / self.n_moe_layers) if self.n_moe_layers else 0.0
+        if (
+            isinstance(self.n_moe_layers, bool)
+            or not isinstance(self.n_moe_layers, (int, float))
+            or self.n_moe_layers <= 0
+        ):
+            return 0.0
+        if isinstance(self.n_cpu_moe, bool) or not isinstance(self.n_cpu_moe, (int, float)) or self.n_cpu_moe < 0:
+            return 0.0
+        frac = self.n_cpu_moe / self.n_moe_layers
+        return frac if math.isfinite(frac) else 0.0
 
     @property
-    def efficiency(self) -> Optional[float]:
-        if not self.ceiling_tok_s:
+    def efficiency(self) -> float | None:
+        if (
+            isinstance(self.ceiling_tok_s, bool)
+            or isinstance(self.measured_tok_s, bool)
+            or not isinstance(self.ceiling_tok_s, (int, float))
+            or not isinstance(self.measured_tok_s, (int, float))
+        ):
+            return None
+        if not (math.isfinite(self.ceiling_tok_s) and math.isfinite(self.measured_tok_s)):
+            return None
+        if self.ceiling_tok_s <= 0 or self.measured_tok_s <= 0:
             return None
         return self.measured_tok_s / self.ceiling_tok_s
 
@@ -83,9 +102,23 @@ class CalibrationPoint:
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, d: dict) -> "CalibrationPoint":
+    def from_dict(cls, d: dict) -> CalibrationPoint:
+        if not isinstance(d, dict):
+            raise ValueError(f"expected object for CalibrationPoint, got {type(d).__name__}")
         known = {f for f in cls.__dataclass_fields__}  # type: ignore[attr-defined]
-        return cls(**{k: v for k, v in d.items() if k in known})
+        kw = {k: v for k, v in d.items() if k in known}
+        if not isinstance(kw.get("model"), str):
+            raise ValueError("invalid model: expected string")
+        for int_field in ("n_cpu_moe", "n_moe_layers"):
+            val = kw.get(int_field)
+            if isinstance(val, bool) or not isinstance(val, int) or val < 0:
+                raise ValueError(f"invalid {int_field}: expected non-negative int")
+        for float_field in ("ceiling_tok_s", "measured_tok_s"):
+            val = kw.get(float_field)
+            if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(val):
+                raise ValueError(f"invalid {float_field}: expected finite number")
+            kw[float_field] = float(val)
+        return cls(**kw)
 
 
 @dataclass
@@ -110,7 +143,7 @@ class CalibrationStore:
     def __init__(self, path: str):
         self.path = path
 
-    def add(self, point: CalibrationPoint, filename: Optional[str] = None) -> str:
+    def add(self, point: CalibrationPoint, filename: str | None = None) -> str:
         os.makedirs(self.path, exist_ok=True)
         if filename is None:
             # Stable, collision-resistant name from the shape + provenance (no clock dependency).
@@ -122,8 +155,8 @@ class CalibrationStore:
             json.dump(point.to_dict(), f, indent=2, ensure_ascii=False)
         return dest
 
-    def points(self) -> List[CalibrationPoint]:
-        out: List[CalibrationPoint] = []
+    def points(self) -> list[CalibrationPoint]:
+        out: list[CalibrationPoint] = []
         if not os.path.isdir(self.path):
             return out
         for name in sorted(os.listdir(self.path)):
@@ -133,15 +166,15 @@ class CalibrationStore:
         return out
 
 
-def _load_points_file(path: str) -> List[CalibrationPoint]:
+def _load_points_file(path: str) -> list[CalibrationPoint]:
     """Load a JSON file holding either one point (dict) or many (list). Never raises on bad data."""
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             data = json.load(f)
     except (OSError, ValueError):
         return []
     records = data if isinstance(data, list) else [data]
-    out: List[CalibrationPoint] = []
+    out: list[CalibrationPoint] = []
     for rec in records:
         if isinstance(rec, dict):
             try:
@@ -151,7 +184,7 @@ def _load_points_file(path: str) -> List[CalibrationPoint]:
     return out
 
 
-def load_seed_points() -> List[CalibrationPoint]:
+def load_seed_points() -> list[CalibrationPoint]:
     """The measured receipts bundled with the package (Qwen3-30B-A3B, milestone 2-3)."""
     return _load_points_file(_SEED_PATH)
 
@@ -171,8 +204,8 @@ class CalibrationModel:
         self.margin = margin
 
     @classmethod
-    def from_seed(cls, extra: Optional[Iterable[CalibrationPoint]] = None,
-                  margin: float = DEFAULT_MARGIN) -> "CalibrationModel":
+    def from_seed(cls, extra: Iterable[CalibrationPoint] | None = None,
+                  margin: float = DEFAULT_MARGIN) -> CalibrationModel:
         pts = list(load_seed_points())
         if extra:
             pts.extend(extra)
@@ -181,10 +214,12 @@ class CalibrationModel:
     def has_data(self) -> bool:
         return bool(self.points)
 
-    def estimate(self, regime: str, offload_fraction: float = 0.0) -> Optional[EfficiencyEstimate]:
+    def estimate(self, regime: str, offload_fraction: float = 0.0) -> EfficiencyEstimate | None:
         pts = [p for p in self.points if p.regime == regime]
         if not pts:
             return None
+        if not math.isfinite(offload_fraction):
+            offload_fraction = 0.0
         effs = [p.efficiency for p in pts]  # type: ignore[misc]  (filtered to non-None in __init__)
 
         # group efficiencies by offload fraction (average repeated runs at the same fraction)
@@ -210,14 +245,14 @@ class CalibrationModel:
                                   n_samples=len(pts), regime=regime, basis=basis)
 
 
-def _interp(curve: List[tuple], x: float) -> float:
+def _interp(curve: list[tuple], x: float) -> float:
     """Piecewise-linear interpolation over a sorted [(x, y), ...] curve, clamped at both ends
     (NO extrapolation -- beyond the measured fractions we hold the nearest observed efficiency)."""
     if x <= curve[0][0]:
         return curve[0][1]
     if x >= curve[-1][0]:
         return curve[-1][1]
-    for (x0, y0), (x1, y1) in zip(curve, curve[1:]):
+    for (x0, y0), (x1, y1) in zip(curve, curve[1:], strict=False):
         if x0 <= x <= x1:
             t = (x - x0) / (x1 - x0) if x1 > x0 else 0.0
             return y0 + t * (y1 - y0)
