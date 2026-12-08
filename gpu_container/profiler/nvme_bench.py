@@ -18,20 +18,19 @@ import json
 import os
 import shutil
 import subprocess
-from typing import Optional, Tuple
 
 # Filesystems we must NOT measure on (they produce dishonest numbers).
 _BAD_FS = {"overlay", "overlayfs", "9p", "drvfs", "v9fs", "fuse.drvfs"}
 
 
-def _mount_for(path: str) -> Tuple[Optional[str], Optional[str], Optional[str]]:
+def _mount_for(path: str) -> tuple[str | None, str | None, str | None]:
     """Return (mountpoint, fstype, device) for the filesystem backing `path`.
 
     Reads /proc/mounts and picks the longest mountpoint that is a prefix of `path`.
     Returns (None, None, None) where /proc/mounts is unavailable (e.g. a Windows host).
     """
     try:
-        with open("/proc/mounts", "r", encoding="utf-8", errors="ignore") as f:
+        with open("/proc/mounts", encoding="utf-8", errors="ignore") as f:
             entries = []
             for line in f:
                 parts = line.split()
@@ -48,7 +47,7 @@ def _mount_for(path: str) -> Tuple[Optional[str], Optional[str], Optional[str]]:
     return best
 
 
-def resolve_bench_dir(explicit: Optional[str] = None) -> Tuple[Optional[str], Optional[str]]:
+def resolve_bench_dir(explicit: str | None = None) -> tuple[str | None, str | None]:
     """Pick the directory to benchmark. Returns (dir, reason_if_none)."""
     candidate = explicit or os.environ.get("GPU_CONTAINER_BENCH_DIR")
     if candidate:
@@ -82,19 +81,32 @@ def _run_fio(fio: str, testfile: str, rw: str, bs: str, qd: int,
 
     try:
         j = json.loads(p.stdout)
-        r = j["jobs"][0]["read"]
-    except (ValueError, KeyError, IndexError) as e:
+        if not isinstance(j, dict):
+            return {"error": "could not parse fio json: top-level JSON is not an object"}
+        jobs = j.get("jobs")
+        if not isinstance(jobs, list) or not jobs or not isinstance(jobs[0], dict):
+            return {"error": "could not parse fio json: missing jobs[0]"}
+        r = jobs[0].get("read")
+        if not isinstance(r, dict):
+            return {"error": "could not parse fio json: missing jobs[0].read"}
+    except (ValueError, KeyError, IndexError, TypeError) as e:
         return {"error": f"could not parse fio json: {e}"}
 
     lat = r.get("lat_ns") or r.get("clat_ns") or {}
+    lat_mean = lat.get("mean") if isinstance(lat, dict) else None
+    lat_us_mean = (
+        round(float(lat_mean) / 1000.0, 2)
+        if isinstance(lat_mean, (int, float)) and not isinstance(lat_mean, bool)
+        else None
+    )
     return {
         "bw_bytes": r.get("bw_bytes"),          # bytes/sec
         "iops": r.get("iops"),
-        "lat_us_mean": round(lat["mean"] / 1000.0, 2) if lat.get("mean") is not None else None,
+        "lat_us_mean": lat_us_mean,
     }
 
 
-def measure_nvme(bench_dir: Optional[str] = None, size_gib: int = 4,
+def measure_nvme(bench_dir: str | None = None, size_gib: int = 4,
                  runtime_s: int = 8, ramp_s: int = 2) -> dict:
     """Run the seq + random-QD1 fio passes on a validated mount. Honest dict, never raises."""
     out: dict = {

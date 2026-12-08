@@ -13,10 +13,10 @@ Two modes:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import sys
-from typing import List, Optional
 
 from ..errors import GpuContainerError, guard
 from . import baseline as baseline_mod
@@ -33,8 +33,8 @@ def _today() -> str:
     return date.today().isoformat()
 
 
-def _build_notes(prof: Profile) -> List[str]:
-    notes: List[str] = []
+def _build_notes(prof: Profile) -> list[str]:
+    notes: list[str] = []
     bw = prof.hardware.bandwidth
     if bw.pcie_h2d_gbps is None or bw.nvme_rand_qd1_read_iops is None:
         notes.append(
@@ -65,7 +65,7 @@ def _build_notes(prof: Profile) -> List[str]:
     return notes
 
 
-def _main(argv: Optional[List[str]] = None) -> int:
+def _main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(
         prog="gpu-container-profile",
         description="Profile the rig (and optionally a model) into the placement-planner contract.",
@@ -90,32 +90,30 @@ def _main(argv: Optional[List[str]] = None) -> int:
 
     # Windows consoles default to cp1252; the profile JSON (ensure_ascii=False) can carry
     # non-ASCII (e.g. accented model names) — make stdout utf-8 so printing never crashes.
-    try:
+    with contextlib.suppress(AttributeError, ValueError):
         sys.stdout.reconfigure(encoding="utf-8")
-    except (AttributeError, ValueError):
-        pass
 
     created = args.date or _today()
 
     # --- obtain the profile (load or measure) -------------------------------------------
     if args.from_profile:
         try:
-            with open(args.from_profile, "r", encoding="utf-8") as f:
+            with open(args.from_profile, encoding="utf-8") as f:
                 prof = Profile.from_json(f.read())
         except (OSError, ValueError) as e:
             raise GpuContainerError("INPUT_BAD_PROFILE", f"could not read {args.from_profile}",
                                     hint="expected a profile.json from a prior `gpu-container-profile` run",
-                                    cause=str(e))
+                                    cause=str(e)) from e
     else:
         hw = profile_hardware(created, run_benches=not args.no_bench, bench_dir=args.bench_dir)
         mp = None
         if args.model_config:
             try:
-                with open(args.model_config, "r", encoding="utf-8") as f:
+                with open(args.model_config, encoding="utf-8") as f:
                     cfg = json.load(f)
             except (OSError, ValueError) as e:
                 raise GpuContainerError("INPUT_BAD_MODEL_CONFIG", f"could not read {args.model_config}",
-                                        hint="expected a HuggingFace config.json", cause=str(e))
+                                        hint="expected a HuggingFace config.json", cause=str(e)) from e
             mp = model_mod.analyze_config(cfg, name=args.model_name, quant=args.quant)
         prof = Profile(schema_version=SCHEMA_VERSION, created=created, hardware=hw, model=mp, notes=[])
         prof.notes = _build_notes(prof)
@@ -143,7 +141,7 @@ def _main(argv: Optional[List[str]] = None) -> int:
     return 0
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     return guard(_main, argv)
 
 

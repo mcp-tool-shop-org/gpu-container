@@ -7,10 +7,21 @@ import subprocess
 
 from gpu_container import watchdog
 from gpu_container.watchdog import (
-    PeakTracker, Sample, Thresholds, WatchdogReport, _append_log, _host_source, _terminate_job,
-    _thresholds_from_args, evaluate, execute_action, main, sample_host, sample_nvidia_smi, supervise,
+    PeakTracker,
+    Sample,
+    Thresholds,
+    WatchdogReport,
+    _append_log,
+    _host_source,
+    _terminate_job,
+    _thresholds_from_args,
+    evaluate,
+    execute_action,
+    main,
+    sample_host,
+    sample_nvidia_smi,
+    supervise,
 )
-
 
 # --- pure evaluate() verdict logic --------------------------------------------------------------
 
@@ -199,7 +210,8 @@ class FakeProc:
         return self._rc
 
 
-_NOSLEEP = lambda *a, **k: None
+def _NOSLEEP(*a, **k):
+    return None
 
 
 def test_supervise_kill_job_on_breach_terminates_child():

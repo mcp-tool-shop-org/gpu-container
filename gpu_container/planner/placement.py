@@ -17,7 +17,7 @@ N=0 in-VRAM case is the ±10% regime.
 """
 from __future__ import annotations
 
-from typing import Optional
+import math
 
 from ..profiler import model as model_mod
 from ..profiler.schema import PlacementPlan, Profile
@@ -35,17 +35,39 @@ def plan_llama_cpp(
     profile: Profile,
     ctx_len: int = 4096,
     batch: int = 1,
-    cpu_mem_bw_gbps: Optional[float] = None,
-    vram_bw_gbps: Optional[float] = None,
-    non_expert_bpw: Optional[float] = None,
+    cpu_mem_bw_gbps: float | None = None,
+    vram_bw_gbps: float | None = None,
+    non_expert_bpw: float | None = None,
     overhead_mib: float = 1024.0,
     floor_tok_s: float = 1.0,
-    model_ref: Optional[str] = None,
-    force_n_cpu_moe: Optional[int] = None,
-    calibration: Optional[CalibrationModel] = None,
+    model_ref: str | None = None,
+    force_n_cpu_moe: int | None = None,
+    calibration: CalibrationModel | None = None,
 ) -> PlacementPlan:
     """Plan an MoE placement for llama.cpp `--n-cpu-moe`. Honest verdict, never raises."""
     hw, model = profile.hardware, profile.model
+
+    if (
+        isinstance(ctx_len, bool) or ctx_len <= 0
+        or isinstance(batch, bool) or batch <= 0
+        or not math.isfinite(overhead_mib) or overhead_mib < 0
+        or not math.isfinite(floor_tok_s) or floor_tok_s <= 0
+    ):
+        return PlacementPlan(
+            fits=False,
+            verdict="refuse",
+            message=(
+                "Invalid planning parameters (ctx_len, batch, overhead_mib, "
+                "floor_tok_s must be finite and valid)."
+            ),
+        )
+    if (
+        (cpu_mem_bw_gbps is not None and (not math.isfinite(cpu_mem_bw_gbps) or cpu_mem_bw_gbps <= 0))
+        or (vram_bw_gbps is not None and (not math.isfinite(vram_bw_gbps) or vram_bw_gbps <= 0))
+        or (non_expert_bpw is not None and (not math.isfinite(non_expert_bpw) or non_expert_bpw <= 0))
+    ):
+        return PlacementPlan(fits=False, verdict="refuse",
+                             message="Invalid bandwidth or bytes-per-weight override (must be positive and finite).")
 
     if model is None or not model.expert.is_moe:
         return PlacementPlan(fits=False, verdict="refuse",
@@ -56,7 +78,7 @@ def plan_llama_cpp(
                              message="model profile lacks the closed-form param split — re-run the "
                                      "profiler with --model-config <config.json>.")
     vram_budget = hw.gpu.vram_free_mib or hw.gpu.vram_total_mib
-    if not vram_budget:
+    if not vram_budget or not math.isfinite(vram_budget) or vram_budget <= 0:
         return PlacementPlan(fits=False, verdict="refuse",
                              message="VRAM unknown (profiler returned None) — cannot place honestly.")
 
@@ -134,9 +156,12 @@ def plan_llama_cpp(
     t_gpu = (non_expert_bytes + gpu_active_expert + kv_bytes) / vram_bw
     t_cpu = cpu_active_expert / cpu_bw
     ceiling = (1.0 / (t_gpu + t_cpu)) if (t_gpu + t_cpu) > 0 else None
-    basis = ("roofline ceiling, in-VRAM (active-weight bandwidth; real decode is a fraction of this -- "
-             "small-active MoE is largely overhead-bound -- confirmed by receipt)" if N == 0
-             else "roofline ceiling, CPU-offload (real well below; heavy-offload can miss 2-3x -- confirmed by receipt)")
+    basis = (
+        "roofline ceiling, in-VRAM (active-weight bandwidth; real decode is a fraction of this -- "
+        "small-active MoE is largely overhead-bound -- confirmed by receipt)"
+        if N == 0
+        else "roofline ceiling, CPU-offload (real well below; heavy-offload can miss 2-3x -- confirmed by receipt)"
+    )
 
     # Calibrated forecast (opt-in): scale the ceiling by the measured realized efficiency for this
     # regime (calibration.py). With no calibration data the forecast IS the ceiling -- the honest

@@ -13,12 +13,23 @@ authors = [{ name = "mcp-tool-shop", email = "64996768+mcp-tool-shop@users.norep
 keywords = ["llm", "inference", "gpu", "moe", "offload", "vram", "placement", "profiler"]
 dependencies = []
 
+[project.urls]
+Homepage = "https://mcp-tool-shop-org.github.io/gpu-container/"
+Repository = "https://github.com/mcp-tool-shop-org/gpu-container"
+Changelog = "https://github.com/mcp-tool-shop-org/gpu-container/blob/main/CHANGELOG.md"
+Issues = "https://github.com/mcp-tool-shop-org/gpu-container/issues"
+
 [project.optional-dependencies]
 # Richer GPU introspection (NVML v2); the profiler falls back to nvidia-smi if absent.
 # nvidia-ml-py is NVIDIA's maintained binding and provides `import pynvml`.
 gpu = ["nvidia-ml-py>=12.535.0"]
 host = ["psutil>=5.9.0", "numpy>=1.24"]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[dependency-groups]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+ci = ["build>=1.2.2", "pip-audit>=2.7.3", "twine>=6.0"]
+release = ["pyinstaller>=6.9.0"]
 
 [project.scripts]
 gpu-container = "gpu_container.__main__:main"
@@ -31,5 +42,16 @@ gpu-container-watchdog = "gpu_container.watchdog:main"
 [tool.hatch.build.targets.wheel]
 packages = ["gpu_container"]
 
+[tool.ruff]
+target-version = "py311"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.uv]
+environments = ["python_full_version >= '3.11'"]

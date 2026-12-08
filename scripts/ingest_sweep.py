@@ -20,12 +20,15 @@ from collections import defaultdict
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from gpu_container.planner import (                       # noqa: E402
-    CalibrationModel, CalibrationStore, plan_llama_cpp, plan_to_calibration_point,
+from gpu_container.planner import (  # noqa: E402
+    CalibrationModel,
+    CalibrationStore,
+    plan_llama_cpp,
+    plan_to_calibration_point,
 )
 from gpu_container.planner.receipt import build_receipt, parse_llama_bench  # noqa: E402
-from gpu_container.profiler import model as model_mod     # noqa: E402
-from gpu_container.profiler.schema import Profile         # noqa: E402
+from gpu_container.profiler import model as model_mod  # noqa: E402
+from gpu_container.profiler.schema import Profile  # noqa: E402
 
 
 def main(argv=None) -> int:
@@ -44,10 +47,10 @@ def main(argv=None) -> int:
     ap.add_argument("--rig", default="RTX 5090 (sm_120) WSL2 Docker, driver 610.47, CUDA 12.8")
     args = ap.parse_args(argv)
 
-    with open(args.profile, "r", encoding="utf-8") as f:
+    with open(args.profile, encoding="utf-8") as f:
         prof = Profile.from_json(f.read())
     if args.model_config:
-        with open(args.model_config, "r", encoding="utf-8") as f:
+        with open(args.model_config, encoding="utf-8") as f:
             prof.model = model_mod.analyze_config(json.load(f), name=args.model_name, quant=args.quant)
     elif prof.model is not None:
         prof.model.quant = args.quant
@@ -55,7 +58,7 @@ def main(argv=None) -> int:
         print("ERROR: profile has no model side and no --model-config given.", file=sys.stderr)
         return 2
 
-    with open(args.bench, "r", encoding="utf-8") as f:
+    with open(args.bench, encoding="utf-8") as f:
         rows = parse_llama_bench(f.read())
     if not rows:
         print("ERROR: no parseable llama-bench rows in --bench.", file=sys.stderr)

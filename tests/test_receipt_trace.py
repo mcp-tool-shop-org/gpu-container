@@ -1,6 +1,6 @@
 """Receipt --trace (item B): the per-expert routing de-risk verdict folds into the receipt."""
-from gpu_container.planner.receipt import build_receipt
 from gpu_container.planner.activation import ActivationTrace, LayerActivation, analyze_concentration
+from gpu_container.planner.receipt import build_receipt
 from gpu_container.profiler.schema import PlacementPlan
 
 

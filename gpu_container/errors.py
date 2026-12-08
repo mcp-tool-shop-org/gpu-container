@@ -13,8 +13,8 @@ Error `code`s are namespaced and stable once released (treat like API). Prefixes
 from __future__ import annotations
 
 import sys
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, List, Optional
 
 
 @dataclass
@@ -23,8 +23,8 @@ class GpuContainerError(Exception):
     renders it and returns `exit_code` (default 2 — distinct from the planners' verdict codes)."""
     code: str
     message: str
-    hint: Optional[str] = None
-    cause: Optional[str] = None
+    hint: str | None = None
+    cause: str | None = None
     retryable: bool = False
     exit_code: int = 2
 
@@ -46,7 +46,7 @@ class GpuContainerError(Exception):
         return "\n".join(lines)
 
 
-def guard(run: Callable[[Optional[List[str]]], int], argv: Optional[List[str]] = None) -> int:
+def guard(run: Callable[[list[str] | None], int], argv: list[str] | None = None) -> int:
     """Run a CLI body, turning failures into clean structured output and never leaking a raw
     traceback unless `--debug` is present.
 

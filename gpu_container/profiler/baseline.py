@@ -12,10 +12,8 @@ This runs on the HOST (where the KB lives), reading a profile that was measured 
 """
 from __future__ import annotations
 
-import json
 import os
 import sqlite3
-from typing import List, Optional, Tuple
 
 from .schema import Profile
 
@@ -27,7 +25,7 @@ def _slug(s: str) -> str:
     return "".join(c if c.isalnum() else "-" for c in s.lower()).strip("-") or "rig"
 
 
-def _context(profile: Profile, override: Optional[str]) -> str:
+def _context(profile: Profile, override: str | None) -> str:
     if override:
         return override
     p = profile.hardware.platform
@@ -37,16 +35,22 @@ def _context(profile: Profile, override: Optional[str]) -> str:
     return " ".join(parts)
 
 
-def _rows(profile: Profile) -> List[Tuple[str, float, str, str, str]]:
+def _rows(profile: Profile) -> list[tuple[str, float, str, str, str]]:
     """(metric, value, unit, tool, note) for every measured (non-None) readout."""
     hw = profile.hardware
     bw, gpu, mem = hw.bandwidth, hw.gpu, hw.memory
     det = bw.details or {}
     pd, nd = det.get("pcie", {}) or {}, det.get("nvme", {}) or {}
-    pcie_note = f"pinned cudaMemcpy, median of {pd.get('iters')} @ {pd.get('buffer_mib')} MiB ({pd.get('convention','')})"
-    nvme_note = f"fio direct=1 {nd.get('ioengine')} on {nd.get('fs_type')} @ {nd.get('mount')}, size {nd.get('size_gib')}G"
+    pcie_note = (
+        f"pinned cudaMemcpy, median of {pd.get('iters')} @ {pd.get('buffer_mib')} MiB "
+        f"({pd.get('convention', '')})"
+    )
+    nvme_note = (
+        f"fio direct=1 {nd.get('ioengine')} on {nd.get('fs_type')} @ {nd.get('mount')}, "
+        f"size {nd.get('size_gib')}G"
+    )
 
-    out: List[Tuple[str, float, str, str, str]] = []
+    out: list[tuple[str, float, str, str, str]] = []
 
     def add(metric, value, unit, tool, note):
         if value is not None:
@@ -67,10 +71,10 @@ def _rows(profile: Profile) -> List[Tuple[str, float, str, str, str]]:
 def emit_baseline(
     profile: Profile,
     db_path: str,
-    baselines_dir: Optional[str] = None,
-    context: Optional[str] = None,
-    source_stem: Optional[str] = None,
-    measured_date: Optional[str] = None,
+    baselines_dir: str | None = None,
+    context: str | None = None,
+    source_stem: str | None = None,
+    measured_date: str | None = None,
     wave_number: int = _DEFAULT_WAVE_NUMBER,
 ) -> dict:
     """Write the profile's measured rows into `measurements` and drop the artifact. Returns a summary."""

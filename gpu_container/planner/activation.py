@@ -35,7 +35,6 @@ import json
 import math
 from dataclasses import asdict, dataclass, field
 from statistics import median
-from typing import List, Optional
 
 DEFAULT_COVERAGE_TARGET = 0.90
 # If fewer than this fraction of a layer's experts cover `coverage_target` of its routing, a hot-expert
@@ -47,7 +46,7 @@ DEFAULT_CACHE_HELPS_THRESHOLD = 0.50
 class LayerActivation:
     """One MoE layer's routing counts: expert_counts[i] = tokens routed to expert i in this layer."""
     layer_index: int
-    expert_counts: List[int] = field(default_factory=list)
+    expert_counts: list[int] = field(default_factory=list)
 
     @property
     def total(self) -> int:
@@ -65,11 +64,11 @@ class ActivationTrace:
     num_experts: int                 # E (routed experts per MoE layer)
     experts_per_token: int           # top-k (sanity: each layer total ~= n_tokens * k)
     n_tokens: int                    # decode tokens the trace covers
-    layers: List[LayerActivation] = field(default_factory=list)
+    layers: list[LayerActivation] = field(default_factory=list)
     gate_weighted: bool = False      # counts are gate-mass-weighted (else raw selection counts)
-    created: Optional[str] = None    # ISO date (passed in; the capture harness has no clock)
-    rig: Optional[str] = None
-    source: Optional[str] = None     # provenance (which workload / run produced it)
+    created: str | None = None    # ISO date (passed in; the capture harness has no clock)
+    rig: str | None = None
+    source: str | None = None     # provenance (which workload / run produced it)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -78,18 +77,46 @@ class ActivationTrace:
         return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
 
     @classmethod
-    def from_dict(cls, d: dict) -> "ActivationTrace":
+    def from_dict(cls, d: dict) -> ActivationTrace:
+        if not isinstance(d, dict):
+            raise ValueError(f"expected object for ActivationTrace, got {type(d).__name__}")
         known = set(cls.__dataclass_fields__)  # type: ignore[attr-defined]
         kw = {k: v for k, v in d.items() if k in known}
-        kw["layers"] = [
-            LayerActivation(layer_index=l.get("layer_index"),
-                            expert_counts=[int(c) for c in (l.get("expert_counts") or [])])
-            for l in (d.get("layers") or []) if isinstance(l, dict)
-        ]
-        return cls(**kw)
+        for int_field in ("num_experts", "experts_per_token", "n_tokens"):
+            val = kw.get(int_field)
+            if isinstance(val, bool) or not isinstance(val, int) or val < 0:
+                raise ValueError(f"invalid {int_field}: expected non-negative int")
+        if not isinstance(kw.get("model"), str):
+            raise ValueError("invalid model: expected string")
+        raw_layers = d.get("layers")
+        if raw_layers is not None and not isinstance(raw_layers, list):
+            raise ValueError("invalid layers: expected list")
+        parsed_layers: list[LayerActivation] = []
+        for idx, layer in enumerate(raw_layers or []):
+            if not isinstance(layer, dict):
+                continue
+            raw_counts = layer.get("expert_counts")
+            if raw_counts is None:
+                raw_counts = []
+            if not isinstance(raw_counts, list):
+                raise ValueError("invalid expert_counts: expected list")
+            counts: list[int] = []
+            for c in raw_counts:
+                if isinstance(c, bool) or not isinstance(c, int) or c < 0:
+                    raise ValueError("invalid expert count: expected non-negative int")
+                counts.append(c)
+            li = layer.get("layer_index")
+            if isinstance(li, bool) or not isinstance(li, int):
+                li = idx
+            parsed_layers.append(LayerActivation(layer_index=li, expert_counts=counts))
+        kw["layers"] = parsed_layers
+        try:
+            return cls(**kw)
+        except TypeError as exc:
+            raise ValueError(f"invalid ActivationTrace: {exc}") from exc
 
     @classmethod
-    def from_json(cls, s: str) -> "ActivationTrace":
+    def from_json(cls, s: str) -> ActivationTrace:
         return cls.from_dict(json.loads(s))
 
 
@@ -115,9 +142,9 @@ class ConcentrationReport:
     hot_frac_for_coverage: float     # median over layers — the headline cache-size number
     concentration_score: float       # mean over layers
     top1_share: float                # median over layers
-    per_layer: List[LayerConcentration] = field(default_factory=list)
+    per_layer: list[LayerConcentration] = field(default_factory=list)
     basis: str = ""
-    notes: List[str] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -126,7 +153,7 @@ class ConcentrationReport:
         return json.dumps(self.to_dict(), indent=indent, ensure_ascii=False)
 
 
-def _normalized_entropy(counts: List[int]) -> float:
+def _normalized_entropy(counts: list[int]) -> float:
     """Shannon entropy of the routing distribution, normalized to [0,1] by log(E).
 
     1.0 = perfectly uniform (every expert equally used); 0.0 = all mass on one expert. Caller
@@ -140,7 +167,7 @@ def _normalized_entropy(counts: List[int]) -> float:
     return H / math.log(E)
 
 
-def _hot_frac_for_coverage(counts: List[int], target: float) -> float:
+def _hot_frac_for_coverage(counts: list[int], target: float) -> float:
     """Fraction of experts (resident, hottest-first) needed to capture `target` of routing mass.
 
     Low = concentrated (a small cache covers most routing); ~target = uniform (no cache win)."""
@@ -157,17 +184,22 @@ def _hot_frac_for_coverage(counts: List[int], target: float) -> float:
     return 1.0
 
 
-def analyze_layer(layer: LayerActivation, coverage_target: float) -> Optional[LayerConcentration]:
+def analyze_layer(layer: LayerActivation, coverage_target: float) -> LayerConcentration | None:
     """Per-layer concentration, or None for a zero-mass layer (skipped, never guessed)."""
-    counts = layer.expert_counts
+    counts = [c for c in layer.expert_counts if not isinstance(c, bool) and c >= 0]
     total = sum(counts)
     if total <= 0 or not counts:
         return None
+    target = (
+        coverage_target
+        if (math.isfinite(coverage_target) and 0.0 < coverage_target <= 1.0)
+        else DEFAULT_COVERAGE_TARGET
+    )
     return LayerConcentration(
         layer_index=layer.layer_index,
         total_mass=total,
         top1_share=max(counts) / total,
-        hot_frac_for_coverage=_hot_frac_for_coverage(counts, coverage_target),
+        hot_frac_for_coverage=_hot_frac_for_coverage(counts, target),
         concentration_score=1.0 - _normalized_entropy(counts),
     )
 
@@ -178,13 +210,23 @@ def analyze_concentration(
     cache_helps_threshold: float = DEFAULT_CACHE_HELPS_THRESHOLD,
 ) -> ConcentrationReport:
     """Aggregate a trace into the per-expert-cache de-risk verdict. Never raises; honest on empty data."""
-    per_layer = [c for c in (analyze_layer(l, coverage_target) for l in trace.layers) if c is not None]
-    notes: List[str] = []
+    target = (
+        coverage_target
+        if (math.isfinite(coverage_target) and 0.0 < coverage_target <= 1.0)
+        else DEFAULT_COVERAGE_TARGET
+    )
+    thresh = (
+        cache_helps_threshold
+        if (math.isfinite(cache_helps_threshold) and 0.0 <= cache_helps_threshold <= 1.0)
+        else DEFAULT_CACHE_HELPS_THRESHOLD
+    )
+    per_layer = [c for c in (analyze_layer(layer, target) for layer in trace.layers) if c is not None]
+    notes: list[str] = []
 
     if not per_layer:
         return ConcentrationReport(
             model=trace.model, num_experts=trace.num_experts, n_layers=0, n_tokens=trace.n_tokens,
-            coverage_target=coverage_target, threshold=cache_helps_threshold,
+            coverage_target=target, threshold=thresh,
             cache_helps=False, hot_frac_for_coverage=1.0, concentration_score=0.0, top1_share=0.0,
             per_layer=[], basis="no layers with routing mass — cannot assess (treated as 'cache not justified')",
             notes=["empty or zero-mass trace — capture a real workload trace before deciding"],
@@ -193,7 +235,7 @@ def analyze_concentration(
     hot = float(median(c.hot_frac_for_coverage for c in per_layer))
     conc = sum(c.concentration_score for c in per_layer) / len(per_layer)
     top1 = float(median(c.top1_share for c in per_layer))
-    cache_helps = hot < cache_helps_threshold
+    cache_helps = hot < thresh
 
     # Sanity: per-layer totals should be ~uniform (every token hits every layer's top-k). A large
     # spread hints at a malformed trace, a wrong experts_per_token/n_tokens, or unequal expert counts.
@@ -204,22 +246,22 @@ def analyze_concentration(
     notes.append("concentration is WORKLOAD-DEPENDENT: request-level skew flattens across diverse "
                  "prompts (MoE-Infinity); this verdict is valid only for the workload this trace covers")
 
-    basis = (f"{len(per_layer)} layers; hot_frac = median experts for {coverage_target:.0%} routing "
+    basis = (f"{len(per_layer)} layers; hot_frac = median experts for {target:.0%} routing "
              f"coverage; concentration = 1 - normalized_entropy (mean); "
-             f"cache_helps = hot_frac < {cache_helps_threshold:.0%}")
+             f"cache_helps = hot_frac < {thresh:.0%}")
 
     return ConcentrationReport(
         model=trace.model, num_experts=trace.num_experts, n_layers=len(per_layer),
-        n_tokens=trace.n_tokens, coverage_target=coverage_target, threshold=cache_helps_threshold,
+        n_tokens=trace.n_tokens, coverage_target=target, threshold=thresh,
         cache_helps=cache_helps, hot_frac_for_coverage=hot, concentration_score=conc,
         top1_share=top1, per_layer=per_layer, basis=basis, notes=notes,
     )
 
 
-def load_trace(path) -> Optional[ActivationTrace]:
+def load_trace(path) -> ActivationTrace | None:
     """Load a trace JSON (the capture harness's output). Returns None on any error — never raises."""
     try:
-        with open(path, "r", encoding="utf-8") as f:
+        with open(path, encoding="utf-8") as f:
             return ActivationTrace.from_dict(json.load(f))
-    except (OSError, ValueError, TypeError):
+    except (OSError, ValueError, TypeError, OverflowError):
         return None

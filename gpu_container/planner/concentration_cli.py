@@ -18,8 +18,8 @@ Exit code (ANDON-style, scriptable):
 from __future__ import annotations
 
 import argparse
+import contextlib
 import sys
-from typing import List, Optional
 
 from ..errors import GpuContainerError, guard
 from .activation import ActivationTrace, analyze_concentration, load_trace
@@ -32,9 +32,9 @@ def _trace_from_imatrix(path: str, model_name: str, topk: int) -> ActivationTrac
     that to exit 2)."""
     try:
         import gguf  # optional dependency — only the --imatrix path needs it
-    except ImportError:
+    except ImportError as exc:
         raise ValueError("--imatrix needs the 'gguf' package (pip install gguf); "
-                         "or extract a trace.json yourself and pass --trace.")
+                         "or extract a trace.json yourself and pass --trace.") from exc
     reader = gguf.GGUFReader(path)
     counts = {}
     for t in reader.tensors:
@@ -54,12 +54,10 @@ def _trace_from_imatrix(path: str, model_name: str, topk: int) -> ActivationTrac
     })
 
 
-def _main(argv: Optional[List[str]] = None) -> int:
+def _main(argv: list[str] | None = None) -> int:
     for _stream in (sys.stdout, sys.stderr):
-        try:
+        with contextlib.suppress(AttributeError, ValueError):
             _stream.reconfigure(encoding="utf-8")
-        except (AttributeError, ValueError):
-            pass
 
     ap = argparse.ArgumentParser(
         prog="gpu-container-concentration",
@@ -83,7 +81,7 @@ def _main(argv: Optional[List[str]] = None) -> int:
         except (ValueError, OSError) as e:
             raise GpuContainerError("INPUT_BAD_IMATRIX", str(e),
                                     hint="pass --trace with an L×E counts JSON instead, "
-                                         "or `pip install gguf` for the --imatrix path")
+                                         "or `pip install gguf` for the --imatrix path") from e
     else:
         trace = load_trace(args.trace)
         if trace is None:
@@ -112,7 +110,7 @@ def _main(argv: Optional[List[str]] = None) -> int:
     return 5 if rep.cache_helps else 0
 
 
-def main(argv: Optional[List[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     return guard(_main, argv)
 
 
