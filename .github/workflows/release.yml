@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Existing release tag (e.g. v0.1.4) to verify or release'
+        description: 'Existing release tag (e.g. v0.1.5) to verify or release'
         required: true
         type: string
       dry_run:

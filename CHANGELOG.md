@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.1.5] - 2026-12-08
+
+### Security
+- **OpenSSF Scorecard & Best Practices hardening**: SHA-pinned GitHub Actions, added explicit minimal workflow permissions (`permissions: {}` at top level, scoped per job), `persist-credentials: false` on checkouts, non-root `Dockerfile` hardening, `SECURITY.md` / `CONTRIBUTING.md` updates, OpenSSF Scorecard workflow (`scorecard.yml`), and OpenSSF Best Practices passing badge.
+- **Supply-chain pinning & dependency security**: Committed `uv.lock` and `npm/package-lock.json`, configured Dependabot (`.github/dependabot.yml`), pinned `pypa/gh-action-pypi-publish` to its `v1.14.3` commit, and updated `site/` dependencies (`astro` 7.4.12, `devalue` >= 5.9.3, `postcss-selector-parser` 7.1.6 override, and lockfile updates for `sharp`, `source-map-js`, `http-cache-semantics`, and `smol-toml`).
+- **Fuzzing & strict input validation**: Added `fuzz/fuzz_gpu_container.py` and `tests/test_fuzz_corpus.py` with corpus coverage across profiler, planner, receipt, and watchdog parsers, and hardened error handling across CLI and core modules.
+
+### Changed
+- **CI & repository tooling**: Upgraded GitHub Actions off the deprecated Node 20 runtime, collapsed duplicate push/PR concurrency runs, migrated `site/` to Astro 7, adopted the Atlas repository map (`@dogfood-lab/atlas@1.28.0`) with CI map verification, and added `pip-audit` + `npm audit` gates.
+
 ## [0.1.4] - 2026-06-08
 
 ### Fixed
