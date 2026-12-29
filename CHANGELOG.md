@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.1.6] - 2026-12-29
+
+### Security
+- **Artifact & calibration store path containment (`gpu_container/profiler/baseline.py`, `gpu_container/planner/calibration.py`, [#22](https://github.com/mcp-tool-shop-org/gpu-container/pull/22)):** Added strict stem/timestamp validation and canonical directory containment (`_validate_stem`, `_contained_artifact_path`, `_sanitize_created_stamp`, `_contained_store_path`) preventing traversal writes via `emit_baseline` and `CalibrationStore.add`, surfacing typed `INPUT_BAD_BASELINE_PATH` and `INPUT_BAD_CALIBRATION_PATH` CLI errors.
+- **Docs site dependency hygiene & WCAG 2.2 AA (`site/`, [#21](https://github.com/mcp-tool-shop-org/gpu-container/pull/21)):** Upgraded `@mcptoolshop/site-theme` to `2.4.1`, cleared `site/` audit advisories (`0` vulnerabilities, superseding `#20`), wrapped the handbook pipeline Unicode diagram in an accessible `<figure role="img">` + `<figcaption>`, added WCAG 2.2 AA light/dark Starlight palettes, raised `--color-edge` to `#71717a`, enforced 320px reflow and `>= 24px` targets, and added keyboard-scrollable code/table regions and accessible Search shortcut `<kbd>`.
+
+### Performance
+- **Pre-indexed `CalibrationModel.estimate()` (`gpu_container/planner/calibration.py`, [#22](https://github.com/mcp-tool-shop-org/gpu-container/pull/22)):** Indexed per-regime sorted offload curves and spread bounds (`_RegimeIndex`) with `bisect_left` lookup (`2,821x` faster queries over 5,000 points with bit-for-bit identical estimates).
+- **Immediate child-exit wakeup in `watchdog.supervise()` (`gpu_container/watchdog.py`, [#22](https://github.com/mcp-tool-shop-org/gpu-container/pull/22)):** Replaced blind `time.sleep` waits with `proc.wait(timeout=wait_s)` when using the default clock, cutting immediate-exit latency from `~2000ms` to `46.85ms`.
+
 ## [0.1.5] - 2026-12-08
 
 ### Security
