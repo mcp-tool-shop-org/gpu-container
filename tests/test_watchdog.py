@@ -316,3 +316,92 @@ def test_append_log_writes_parseable_jsonl(tmp_path):
 
 def test_run_subcommand_without_command_errors():
     assert main(["run"]) == 2                          # no command after `run` -> exit 2, no subprocess
+
+
+# --- abort return-code checking & guaranteed supervise cleanup ([7c29ed6d]) --------------------
+
+def test_execute_action_surfaces_nonzero_exit_codes():
+    class _Res:
+        def __init__(self, rc, stderr=""):
+            self.returncode = rc
+            self.stderr = stderr
+
+    for action in ("wsl-shutdown", "docker-stop:gpu-job", "kill:1234", "command:exit 7"):
+        msg = execute_action(action, WatchdogReport(verdict="abort"), run=lambda *a, **k: _Res(7, "boom"))
+        assert "FAILED" in msg, f"{action}: {msg}"
+        assert "exit 7" in msg, f"{action}: {msg}"
+        assert "boom" in msg, f"{action}: {msg}"
+
+    for action in ("wsl-shutdown", "docker-stop:gpu-job", "kill:1234", "command:true"):
+        msg = execute_action(action, WatchdogReport(verdict="abort"), run=lambda *a, **k: _Res(0))
+        assert "FAILED" not in msg, f"{action}: {msg}"
+
+
+def test_supervise_cleans_up_child_on_keyboard_interrupt_and_errors():
+    import pytest
+
+    # 1. KeyboardInterrupt during sampling
+    proc_int = FakeProc()
+
+    def _interrupt_sampler():
+        raise KeyboardInterrupt()
+
+    with pytest.raises(KeyboardInterrupt):
+        supervise(["job"], Thresholds(), popen=lambda c: proc_int, sampler=_interrupt_sampler, sleep=_NOSLEEP)
+    assert proc_int.terminated
+
+    # 2. KeyboardInterrupt during sleep
+    proc_sleep = FakeProc()
+
+    def _interrupt_sleep(_s):
+        raise KeyboardInterrupt()
+
+    with pytest.raises(KeyboardInterrupt):
+        supervise(
+            ["job"], Thresholds(), popen=lambda c: proc_sleep,
+            sampler=lambda: Sample(host_mem_pct=10), sleep=_interrupt_sleep,
+        )
+    assert proc_sleep.terminated
+
+    # 3. Unexpected sampler error
+    proc_samp = FakeProc()
+
+    def _boom_sampler():
+        raise RuntimeError("nvidia-smi crashed")
+
+    with pytest.raises(RuntimeError, match="nvidia-smi crashed"):
+        supervise(["job"], Thresholds(), popen=lambda c: proc_samp, sampler=_boom_sampler, sleep=_NOSLEEP)
+    assert proc_samp.terminated
+
+    # 4. Log / emit error
+    proc_emit = FakeProc()
+
+    def _boom_emit(_rep):
+        raise OSError("disk full")
+
+    with pytest.raises(OSError, match="disk full"):
+        supervise(
+            ["job"], Thresholds(), popen=lambda c: proc_emit,
+            sampler=lambda: Sample(host_mem_pct=10), emit=_boom_emit, sleep=_NOSLEEP,
+        )
+    assert proc_emit.terminated
+
+
+def test_supervise_sigterm_terminates_child_and_restores_handler():
+    import signal
+
+    import pytest
+
+    proc = FakeProc()
+    prev_handler = signal.getsignal(signal.SIGTERM)
+
+    def _raise_sigterm(_s):
+        signal.getsignal(signal.SIGTERM)(signal.SIGTERM, None)
+
+    with pytest.raises(KeyboardInterrupt, match="signal"):
+        supervise(
+            ["job"], Thresholds(), popen=lambda c: proc,
+            sampler=lambda: Sample(host_mem_pct=10), sleep=_raise_sigterm,
+        )
+    assert proc.terminated
+    assert signal.getsignal(signal.SIGTERM) == prev_handler

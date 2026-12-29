@@ -77,7 +77,7 @@ jobs:
           persist-credentials: false
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv python install 3.12
-      - run: uv sync --frozen --group ci --extra host --extra gpu
+      - run: uv sync --frozen --group ci --group release --extra host --extra gpu
       - run: uv run --no-sync pip-audit --strict .
 
   npm-check:
