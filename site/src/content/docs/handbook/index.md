@@ -11,11 +11,12 @@ A GPU-enabled container exposes the device. A model-aware runtime decides what l
 
 ## The pipeline
 
-```
-profile ─▶ plan ─▶ (launch under) watchdog ─▶ receipt
+<figure class="pipeline-diagram" role="img" aria-label="gpu-container pipeline diagram: profile feeds plan, which launches under watchdog and produces a receipt; concentration runs separately to de-risk the per-expert caching lane before building for it.">
+  <pre aria-hidden="true"><code>profile ─▶ plan ─▶ (launch under) watchdog ─▶ receipt
                          │                        ▲
-   concentration ───────┘ (de-risk the per-expert lane, before you build for it)
-```
+   concentration ───────┘ (de-risk the per-expert lane, before you build for it)</code></pre>
+  <figcaption><strong>Pipeline flow:</strong> <code>profile</code> measures the rig and model and feeds <code>plan</code>; the planned run launches under <code>watchdog</code> and is verified by <code>receipt</code>. Optionally run <code>concentration</code> beforehand to de-risk the per-expert caching lane before building for it.</figcaption>
+</figure>
 
 Five small commands, each doing one thing and returning a verdict-coded exit status:
 
