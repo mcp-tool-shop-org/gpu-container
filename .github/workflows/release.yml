@@ -1,12 +1,12 @@
 name: Release
 
 # Draft-first immutable release pipeline:
-#   1. Verify tag matches pyproject.toml, npm/package.json, and npm/bin/gpu-container.js,
-#      plus lint, tests, dependency audit, sdist/wheel build, and npm pack check.
+#   1. Verify tag matches pyproject.toml, gpu_container/__init__.py, npm/package.json, and npm/bin/gpu-container.js,
+#      plus lint, tests, dependency audit (including optional gpu & release groups), sdist/wheel build, and npm pack check.
 #   2. Build cross-OS PyInstaller binaries.
 #   3. Attest SLSA build provenance, Cosign-sign artifacts, and stage a DRAFT GitHub Release.
-#   4. Publish PyPI (OIDC), npm launcher (OIDC, Node 24 bundled npm >= 11.5), and ghcr.io image.
-#   5. Seal the immutable GitHub Release (`--draft=false`).
+#   4. Seal the immutable GitHub Release (`--draft=false`).
+#   5. Publish PyPI (OIDC), npm launcher (OIDC, Node 24 bundled npm >= 11.5), and ghcr.io image.
 
 on:
   push:
@@ -68,10 +68,15 @@ jobs:
             exit 1
           fi
           PY_PKG=$(grep -m1 '^version = ' pyproject.toml | sed -E 's/version = "(.*)"/\1/')
+          INIT_PKG=$(grep -m1 '^__version__ = ' gpu_container/__init__.py | sed -E 's/__version__ = "(.*)"/\1/')
           NPM_PKG=$(node -p "require('./npm/package.json').version")
-          echo "tag=${RESOLVED_TAG} pyproject=${PY_PKG} npm=${NPM_PKG}"
+          echo "tag=${RESOLVED_TAG} pyproject=${PY_PKG} init=${INIT_PKG} npm=${NPM_PKG}"
           if [ "${RESOLVED_VERSION}" != "${PY_PKG}" ]; then
             echo "::error::Tag ${RESOLVED_VERSION} does not match pyproject.toml ${PY_PKG}"
+            exit 1
+          fi
+          if [ "${RESOLVED_VERSION}" != "${INIT_PKG}" ]; then
+            echo "::error::Tag ${RESOLVED_VERSION} does not match gpu_container/__init__.py ${INIT_PKG}"
             exit 1
           fi
           if [ "${RESOLVED_VERSION}" != "${NPM_PKG}" ]; then
@@ -89,7 +94,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv python install 3.12
-      - run: uv sync --frozen --dev --group ci --extra host
+      - run: uv sync --frozen --dev --group ci --group release --extra host --extra gpu
       - run: uv run --no-sync ruff check .
       - run: uv run --no-sync pytest -W error
       - run: uv run --no-sync pip-audit --strict .
@@ -262,9 +267,29 @@ jobs:
           fi
           rm -f "${NOTES_FILE}"
 
+  publish-release:
+    name: Seal immutable GitHub Release
+    needs: [verify, stage-draft]
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Publish draft GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.verify.outputs.tag }}
+        run: |
+          set -euo pipefail
+          IS_DRAFT="$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json isDraft --jq '.isDraft')"
+          if [ "${IS_DRAFT}" = "true" ]; then
+            gh release edit "${TAG}" --draft=false --repo "${GITHUB_REPOSITORY}"
+          fi
+
   publish-pypi:
     name: Publish to PyPI (Trusted Publishing)
-    needs: [verify, stage-draft]
+    needs: [verify, publish-release]
     if: ${{ github.event_name != 'workflow_dispatch' || !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -286,7 +311,7 @@ jobs:
 
   publish-npm:
     name: Publish npm launcher (Trusted Publishing)
-    needs: [verify, stage-draft]
+    needs: [verify, publish-release]
     if: ${{ github.event_name != 'workflow_dispatch' || !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -341,7 +366,7 @@ jobs:
 
   docker:
     name: Build + push Docker image (ghcr)
-    needs: [verify, stage-draft]
+    needs: [verify, publish-release]
     if: ${{ github.event_name != 'workflow_dispatch' || !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -382,23 +407,3 @@ jobs:
           context: .
           push: true
           tags: ${{ steps.tags.outputs.tags }}
-
-  publish-release:
-    name: Seal immutable GitHub Release
-    needs: [verify, publish-pypi, publish-npm, docker]
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.dry_run }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write
-    steps:
-      - name: Publish draft GitHub Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          TAG: ${{ needs.verify.outputs.tag }}
-        run: |
-          set -euo pipefail
-          IS_DRAFT="$(gh release view "${TAG}" --repo "${GITHUB_REPOSITORY}" --json isDraft --jq '.isDraft')"
-          if [ "${IS_DRAFT}" = "true" ]; then
-            gh release edit "${TAG}" --draft=false --repo "${GITHUB_REPOSITORY}"
-          fi

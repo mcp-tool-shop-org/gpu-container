@@ -40,8 +40,10 @@ import contextlib
 import json
 import math
 import platform
+import signal
 import subprocess
 import sys
+import threading
 import time
 from dataclasses import asdict, dataclass, field
 
@@ -299,6 +301,17 @@ class PeakTracker:
         return asdict(self)
 
 
+def _run_action_cmd(action: str, cmd: list[str] | str, ok_msg: str, *,
+                    run=subprocess.run, timeout: float, shell: bool = False) -> str:
+    res = run(cmd, shell=shell, timeout=timeout) if shell else run(cmd, timeout=timeout)
+    rc = getattr(res, "returncode", 0)
+    if isinstance(rc, int) and not isinstance(rc, bool) and rc != 0:
+        err = (getattr(res, "stderr", None) or "").strip()
+        detail = f": {err}" if err else ""
+        return f"action '{action}' FAILED (exit {rc}){detail} — INTERVENE MANUALLY"
+    return ok_msg
+
+
 def execute_action(action: str, report: WatchdogReport, run=subprocess.run) -> str:
     """Perform a configured on-breach action that does NOT need the supervised process handle.
     (`kill-job` is handled by the supervisor, which owns the child.) Default 'alert' never kills."""
@@ -306,20 +319,29 @@ def execute_action(action: str, report: WatchdogReport, run=subprocess.run) -> s
         return "alert only (no kill) — abort surfaced; a human/AI decides the next move"
     try:
         if action == "wsl-shutdown":
-            run(["wsl", "--shutdown"], timeout=30)
-            return "ran `wsl --shutdown` (instant VM kill — frees all WSL2 RAM in ~5s)"
+            return _run_action_cmd(
+                action, ["wsl", "--shutdown"],
+                "ran `wsl --shutdown` (instant VM kill — frees all WSL2 RAM in ~5s)",
+                run=run, timeout=30,
+            )
         if action.startswith("docker-stop:"):
             name = action.split(":", 1)[1]
-            run(["docker", "stop", name], timeout=60)
-            return f"ran `docker stop {name}`"
+            return _run_action_cmd(
+                action, ["docker", "stop", name], f"ran `docker stop {name}`",
+                run=run, timeout=60,
+            )
         if action.startswith("kill:"):
             pid = action.split(":", 1)[1]
-            run(["kill", "-9", pid], timeout=10)
-            return f"killed pid {pid}"
+            return _run_action_cmd(
+                action, ["kill", "-9", pid], f"killed pid {pid}",
+                run=run, timeout=10,
+            )
         if action.startswith("command:"):
             cmd = action.split(":", 1)[1]
-            run(cmd, shell=True, timeout=60)
-            return f"ran `{cmd}`"
+            return _run_action_cmd(
+                action, cmd, f"ran `{cmd}`",
+                run=run, timeout=60, shell=True,
+            )
     except (OSError, subprocess.SubprocessError) as e:
         return f"action '{action}' FAILED: {e} — INTERVENE MANUALLY"
     return (f"unknown action '{action}' — did nothing "
@@ -374,33 +396,50 @@ def supervise(command: list[str], t: Thresholds, *, interval: float = 5.0,
     proc = popen(command)
     peaks = PeakTracker()
     breach_report: WatchdogReport | None = None
-    while True:
-        if proc.poll() is not None:
-            break                                       # job finished on its own
-        rep = evaluate(sampler(), t)
-        peaks.update(rep.sample)
-        if emit:
-            emit(rep)
-        if rep.verdict == "abort":
-            breach_report = rep
-            if on_breach == "kill-job":
-                rep.action_taken = _terminate_job(proc)
+    old_handlers: dict[int, object] = {}
+
+    def _on_signal(signum, _frame):
+        raise KeyboardInterrupt(f"interrupted by signal {signum}")
+
+    if threading.current_thread() is threading.main_thread():
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            with contextlib.suppress(OSError, ValueError):
+                old_handlers[sig] = signal.signal(sig, _on_signal)
+
+    try:
+        while True:
+            if proc.poll() is not None:
+                break                                   # job finished on its own
+            rep = evaluate(sampler(), t)
+            peaks.update(rep.sample)
+            if emit:
+                emit(rep)
+            if rep.verdict == "abort":
+                breach_report = rep
+                if on_breach == "kill-job":
+                    rep.action_taken = _terminate_job(proc)
+                else:
+                    rep.action_taken = execute_action(on_breach, rep, run=run)
+                    _terminate_job(proc)                # aborting => always stop the job too
+                break
+            if max_polls and peaks.samples >= max_polls:
+                break
+            wait_s = max(0.5, interval)
+            if sleep is time.sleep:
+                try:
+                    proc.wait(timeout=wait_s)
+                    break                               # job exited during the interval; don't stall
+                except subprocess.TimeoutExpired:
+                    pass
             else:
-                rep.action_taken = execute_action(on_breach, rep, run=run)
-                _terminate_job(proc)                    # aborting => always stop the job too
-            break
-        if max_polls and peaks.samples >= max_polls:
-            break
-        wait_s = max(0.5, interval)
-        if sleep is time.sleep:
-            try:
-                proc.wait(timeout=wait_s)
-                break                                   # job exited during the interval; don't stall
-            except subprocess.TimeoutExpired:
-                pass
-        else:
-            sleep(wait_s)
-    _terminate_job(proc)                                # never leave the child running
+                sleep(wait_s)
+    finally:
+        try:
+            _terminate_job(proc)                        # never leave the child running
+        finally:
+            for sig, prev in old_handlers.items():
+                with contextlib.suppress(OSError, ValueError):
+                    signal.signal(sig, prev)
     return SuperviseResult(
         job_rc=proc.poll(), verdict=("abort" if breach_report else "ok"),
         peaks=peaks, breached=breach_report is not None, breach=breach_report,
