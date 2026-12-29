@@ -31,10 +31,14 @@ from __future__ import annotations
 import json
 import math
 import os
+import re
+from bisect import bisect_left
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
+from pathlib import Path
 from statistics import median
+from typing import NamedTuple
 
 # Bundled seed: the measured Qwen3-30B-A3B receipts that ship with the package so a known shape
 # is calibrated out-of-the-box. Lives next to this module.
@@ -43,6 +47,56 @@ _SEED_PATH = os.path.join(os.path.dirname(__file__), "calibration_seed.json")
 DEFAULT_MARGIN = 0.25  # +/-25% efficiency band (feasibility #11: heavy offload can miss 2-3x; this
                        # is the *calibrated* band, far tighter than that worst case, but never tighter
                        # than the data supports)
+
+_SAFE_STEM_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$")
+_ISO_TIMESTAMP_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?$")
+_WIN_RESERVED_NAMES = frozenset(
+    {"CON", "PRN", "AUX", "NUL"}
+    | {f"COM{i}" for i in range(1, 10)}
+    | {f"LPT{i}" for i in range(1, 10)}
+)
+
+
+def _validate_stem(value: str, label: str = "calibration filename") -> str:
+    """Validate a single filename stem component without path traversal or unsafe characters."""
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"invalid {label}: must be a non-empty string")
+    if any(ord(c) < 0x20 or ord(c) == 0x7F for c in value):
+        raise ValueError(f"invalid {label}: control characters are not allowed")
+    if "/" in value or "\\" in value or ":" in value:
+        raise ValueError(f"invalid {label}: path separators and drive prefixes are not allowed")
+    if ".." in value or value.startswith(".") or value.endswith("."):
+        raise ValueError(f"invalid {label}: parent segments and leading/trailing dots are not allowed")
+    if not _SAFE_STEM_RE.fullmatch(value):
+        raise ValueError(
+            f"invalid {label}: contains disallowed characters (allowed: A-Z, a-z, 0-9, ., _, -)"
+        )
+    if value.split(".", 1)[0].upper() in _WIN_RESERVED_NAMES:
+        raise ValueError(f"invalid {label}: reserved device name is not allowed")
+    return value
+
+
+def _sanitize_created_stamp(created: str | None) -> str:
+    """Normalize an optional ISO timestamp and reject unsafe path characters in `created`."""
+    if not created:
+        return "nodate"
+    if not isinstance(created, str):
+        raise ValueError("invalid created stamp: must be a string")
+    raw = created.replace(":", "-").replace("+", "-") if _ISO_TIMESTAMP_RE.fullmatch(created) else created
+    return _validate_stem(raw, label="created stamp")
+
+
+def _contained_store_path(store_dir: str, filename: str) -> tuple[str, str]:
+    """Resolve and enforce that `<store_dir>/<filename>` stays directly inside `store_dir`."""
+    if not isinstance(filename, str) or not filename.endswith(".json"):
+        raise ValueError(f"invalid calibration filename: expected a .json basename, got {filename!r}")
+    stem = _validate_stem(filename[:-5], label="calibration filename")
+    safe_name = f"{stem}.json"
+    base_path = Path(store_dir).resolve()
+    target_path = (base_path / safe_name).resolve()
+    if target_path.parent != base_path or not target_path.is_relative_to(base_path):
+        raise ValueError(f"calibration file path escapes store directory: {filename!r}")
+    return str(base_path), str(target_path)
 
 
 @dataclass
@@ -144,13 +198,15 @@ class CalibrationStore:
         self.path = path
 
     def add(self, point: CalibrationPoint, filename: str | None = None) -> str:
-        os.makedirs(self.path, exist_ok=True)
         if filename is None:
             # Stable, collision-resistant name from the shape + provenance (no clock dependency).
-            stamp = (point.created or "nodate").replace(":", "-")
+            stamp = _sanitize_created_stamp(point.created)
             safe_model = "".join(c if c.isalnum() else "-" for c in point.model)[:40]
+            if isinstance(point.n_cpu_moe, bool) or not isinstance(point.n_cpu_moe, int) or point.n_cpu_moe < 0:
+                raise ValueError(f"invalid n_cpu_moe for filename: {point.n_cpu_moe!r}")
             filename = f"{stamp}_{safe_model}_n{point.n_cpu_moe}.json"
-        dest = os.path.join(self.path, filename)
+        base_dir, dest = _contained_store_path(self.path, filename)
+        os.makedirs(base_dir, exist_ok=True)
         with open(dest, "w", encoding="utf-8") as f:
             json.dump(point.to_dict(), f, indent=2, ensure_ascii=False)
         return dest
@@ -189,6 +245,15 @@ def load_seed_points() -> list[CalibrationPoint]:
     return _load_points_file(_SEED_PATH)
 
 
+class _RegimeIndex(NamedTuple):
+    n_samples: int
+    curve_x: tuple[float, ...]
+    curve_y: tuple[float, ...]
+    median_eff: float
+    min_eff: float
+    max_eff: float
+
+
 class CalibrationModel:
     """Fits realized efficiency from calibration points, bucketed by regime.
 
@@ -200,8 +265,43 @@ class CalibrationModel:
     """
 
     def __init__(self, points: Iterable[CalibrationPoint], margin: float = DEFAULT_MARGIN):
-        self.points = [p for p in points if p.efficiency is not None]
+        self._points: list[CalibrationPoint] = []
+        self._index: dict[str, _RegimeIndex] = {}
         self.margin = margin
+        self.points = points
+
+    @property
+    def points(self) -> list[CalibrationPoint]:
+        return self._points
+
+    @points.setter
+    def points(self, value: Iterable[CalibrationPoint]) -> None:
+        filtered: list[CalibrationPoint] = []
+        effs_by_regime: dict[str, list[float]] = defaultdict(list)
+        fracs_by_regime: dict[str, dict[float, list[float]]] = defaultdict(lambda: defaultdict(list))
+        for p in value:
+            eff = p.efficiency
+            if eff is None:
+                continue
+            filtered.append(p)
+            regime = p.regime
+            effs_by_regime[regime].append(eff)
+            fracs_by_regime[regime][round(p.offload_fraction, 4)].append(eff)
+
+        index: dict[str, _RegimeIndex] = {}
+        for regime, effs in effs_by_regime.items():
+            by_frac = fracs_by_regime[regime]
+            curve = sorted((f, sum(v) / len(v)) for f, v in by_frac.items())
+            index[regime] = _RegimeIndex(
+                n_samples=len(effs),
+                curve_x=tuple(f for f, _ in curve),
+                curve_y=tuple(y for _, y in curve),
+                median_eff=float(median(effs)),
+                min_eff=min(effs),
+                max_eff=max(effs),
+            )
+        self._points = filtered
+        self._index = index
 
     @classmethod
     def from_seed(cls, extra: Iterable[CalibrationPoint] | None = None,
@@ -212,48 +312,53 @@ class CalibrationModel:
         return cls(pts, margin=margin)
 
     def has_data(self) -> bool:
-        return bool(self.points)
+        return bool(self._points)
 
     def estimate(self, regime: str, offload_fraction: float = 0.0) -> EfficiencyEstimate | None:
-        pts = [p for p in self.points if p.regime == regime]
-        if not pts:
+        stats = self._index.get(regime)
+        if stats is None:
             return None
         if not math.isfinite(offload_fraction):
             offload_fraction = 0.0
-        effs = [p.efficiency for p in pts]  # type: ignore[misc]  (filtered to non-None in __init__)
 
-        # group efficiencies by offload fraction (average repeated runs at the same fraction)
-        by_frac = defaultdict(list)
-        for p in pts:
-            by_frac[round(p.offload_fraction, 4)].append(p.efficiency)
-        curve = sorted((f, sum(v) / len(v)) for f, v in by_frac.items())
-
-        if regime == "offload" and len(curve) >= 2:
-            central = _interp(curve, offload_fraction)
-            basis = (f"calibrated: piecewise-linear over {len(curve)} offload fractions "
-                     f"({len(pts)} receipt(s)) at frac={offload_fraction:.2f}")
+        n_curve = len(stats.curve_x)
+        if regime == "offload" and n_curve >= 2:
+            central = _interp_indexed(stats.curve_x, stats.curve_y, offload_fraction)
+            basis = (f"calibrated: piecewise-linear over {n_curve} offload fractions "
+                     f"({stats.n_samples} receipt(s)) at frac={offload_fraction:.2f}")
         else:
-            central = float(median(effs))
-            basis = f"calibrated: median of {len(pts)} '{regime}' receipt(s)"
+            central = stats.median_eff
+            basis = f"calibrated: median of {stats.n_samples} '{regime}' receipt(s)"
 
         # band: never tighter than +/-margin, always contains every observed point in the regime
-        spread = max((abs(e - central) / central for e in effs), default=0.0) if central else 0.0
+        spread = (
+            max(abs(stats.min_eff - central), abs(stats.max_eff - central)) / central
+            if central
+            else 0.0
+        )
         rel = max(self.margin, spread)
         low = max(central * (1.0 - rel), 1e-4)
         high = min(central * (1.0 + rel), 1.0)
         return EfficiencyEstimate(efficiency=central, low=low, high=high,
-                                  n_samples=len(pts), regime=regime, basis=basis)
+                                  n_samples=stats.n_samples, regime=regime, basis=basis)
+
+
+def _interp_indexed(xs: tuple[float, ...], ys: tuple[float, ...], x: float) -> float:
+    """Binary-search piecewise-linear interpolation over sorted parallel arrays, clamped at ends."""
+    if x <= xs[0]:
+        return ys[0]
+    if x >= xs[-1]:
+        return ys[-1]
+    idx = bisect_left(xs, x) - 1
+    x0, x1 = xs[idx], xs[idx + 1]
+    y0, y1 = ys[idx], ys[idx + 1]
+    t = (x - x0) / (x1 - x0) if x1 > x0 else 0.0
+    return y0 + t * (y1 - y0)
 
 
 def _interp(curve: list[tuple], x: float) -> float:
     """Piecewise-linear interpolation over a sorted [(x, y), ...] curve, clamped at both ends
     (NO extrapolation -- beyond the measured fractions we hold the nearest observed efficiency)."""
-    if x <= curve[0][0]:
-        return curve[0][1]
-    if x >= curve[-1][0]:
-        return curve[-1][1]
-    for (x0, y0), (x1, y1) in zip(curve, curve[1:], strict=False):
-        if x0 <= x <= x1:
-            t = (x - x0) / (x1 - x0) if x1 > x0 else 0.0
-            return y0 + t * (y1 - y0)
-    return curve[-1][1]
+    xs = tuple(pt[0] for pt in curve)
+    ys = tuple(pt[1] for pt in curve)
+    return _interp_indexed(xs, ys, x)

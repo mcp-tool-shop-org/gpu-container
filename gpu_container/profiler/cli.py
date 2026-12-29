@@ -120,9 +120,17 @@ def _main(argv: list[str] | None = None) -> int:
 
     # --- emit to the KB (close the loop) ------------------------------------------------
     if args.emit_baseline:
-        summary = baseline_mod.emit_baseline(
-            prof, db_path=args.baseline_db, context=args.baseline_context, measured_date=created,
-        )
+        try:
+            summary = baseline_mod.emit_baseline(
+                prof, db_path=args.baseline_db, context=args.baseline_context, measured_date=created,
+            )
+        except ValueError as e:
+            raise GpuContainerError(
+                "INPUT_BAD_BASELINE_PATH",
+                str(e),
+                hint="use a plain ISO date (e.g. 2026-06-04) without path separators or '..'",
+                cause=str(e),
+            ) from e
         if "error" in summary:
             raise GpuContainerError("RUNTIME_EMIT_BASELINE_FAILED", str(summary["error"]),
                                     hint="check --baseline-db path and that the docker-knowledge KB is reachable")

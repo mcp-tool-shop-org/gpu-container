@@ -13,16 +13,53 @@ This runs on the HOST (where the KB lives), reading a profile that was measured 
 from __future__ import annotations
 
 import os
+import re
 import sqlite3
+from pathlib import Path
 
 from .schema import Profile
 
 # wave to associate measured baselines with (the hw-measurement methodology wave)
 _DEFAULT_WAVE_NUMBER = 2
+_SAFE_STEM_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,199}$")
+_WIN_RESERVED_NAMES = frozenset(
+    {"CON", "PRN", "AUX", "NUL"}
+    | {f"COM{i}" for i in range(1, 10)}
+    | {f"LPT{i}" for i in range(1, 10)}
+)
 
 
 def _slug(s: str) -> str:
     return "".join(c if c.isalnum() else "-" for c in s.lower()).strip("-") or "rig"
+
+
+def _validate_stem(value: str, label: str = "baseline stem") -> str:
+    """Validate a single filename stem component without path traversal or unsafe characters."""
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"invalid {label}: must be a non-empty string")
+    if any(ord(c) < 0x20 or ord(c) == 0x7F for c in value):
+        raise ValueError(f"invalid {label}: control characters are not allowed")
+    if "/" in value or "\\" in value or ":" in value:
+        raise ValueError(f"invalid {label}: path separators and drive prefixes are not allowed")
+    if ".." in value or value.startswith(".") or value.endswith("."):
+        raise ValueError(f"invalid {label}: parent segments and leading/trailing dots are not allowed")
+    if not _SAFE_STEM_RE.fullmatch(value):
+        raise ValueError(
+            f"invalid {label}: contains disallowed characters (allowed: A-Z, a-z, 0-9, ., _, -)"
+        )
+    if value.split(".", 1)[0].upper() in _WIN_RESERVED_NAMES:
+        raise ValueError(f"invalid {label}: reserved device name is not allowed")
+    return value
+
+
+def _contained_artifact_path(baselines_dir: str, stem: str) -> tuple[str, str]:
+    """Resolve and enforce that `<baselines_dir>/<stem>.json` stays directly inside `baselines_dir`."""
+    safe_stem = _validate_stem(stem, label="baseline stem")
+    base_path = Path(baselines_dir).resolve()
+    target_path = (base_path / f"{safe_stem}.json").resolve()
+    if target_path.parent != base_path or not target_path.is_relative_to(base_path):
+        raise ValueError(f"baseline artifact path escapes baselines directory: {safe_stem!r}")
+    return str(base_path), str(target_path)
 
 
 def _context(profile: Profile, override: str | None) -> str:
@@ -82,10 +119,15 @@ def emit_baseline(
         return {"error": f"findings.db not found at {db_path}"}
 
     measured_date = measured_date or profile.created
+    if source_stem is not None:
+        stem = _validate_stem(source_stem, label="source_stem")
+    else:
+        safe_date = _validate_stem(measured_date, label="measured_date")
+        stem = _validate_stem(f"{safe_date}-{_slug(profile.hardware.gpu.name)}", label="baseline stem")
     ctx = _context(profile, context)
-    stem = source_stem or f"{measured_date}-{_slug(profile.hardware.gpu.name)}"
     source_file = f"baselines/{stem}.json"
     baselines_dir = baselines_dir or os.path.join(os.path.dirname(os.path.abspath(db_path)), "baselines")
+    base_dir, artifact_path = _contained_artifact_path(baselines_dir, stem)
 
     rows = _rows(profile)
     if not rows:
@@ -93,8 +135,7 @@ def emit_baseline(
                          "run the profiler in-container with benches enabled first"}
 
     # 1) drop the profile artifact the source_file points at
-    os.makedirs(baselines_dir, exist_ok=True)
-    artifact_path = os.path.join(baselines_dir, f"{stem}.json")
+    os.makedirs(base_dir, exist_ok=True)
     with open(artifact_path, "w", encoding="utf-8") as f:
         f.write(profile.to_json() + "\n")
 
