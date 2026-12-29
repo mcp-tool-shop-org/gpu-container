@@ -1,5 +1,147 @@
-:root {
+/* Dark mode tokens — strictly scoped away from light mode */
+:root:not([data-theme='light']),
+:root:not([data-theme='light']) ::backdrop {
   --sl-color-accent-low: #1e1b4b;
-  --sl-color-accent: #3b82f6;
+  --sl-color-accent: #60a5fa;
   --sl-color-accent-high: #93c5fd;
+
+  --sl-color-white: #f4f4f5;
+  --sl-color-gray-1: #e4e4e7;
+  --sl-color-gray-2: #d4d4d8;
+  --sl-color-gray-3: #a1a1aa;
+  --sl-color-gray-4: #71717a;
+  --sl-color-gray-5: #27272a;
+  --sl-color-gray-6: #18181b;
+  --sl-color-black: #09090b;
+
+  --sl-color-text: #e4e4e7;
+  --sl-color-text-accent: #93c5fd;
+  --sl-color-text-invert: #ffffff;
+  --sl-color-bg: #09090b;
+  --sl-color-bg-nav: #0c0c0f;
+  --sl-color-bg-sidebar: #0c0c0f;
+  --sl-color-bg-inline-code: #18181b;
+  --sl-color-bg-accent: #1d4ed8;
+  --sl-color-hairline: #71717a;
+  --sl-color-hairline-light: #71717a;
+  --sl-color-hairline-shade: #71717a;
+  --sl-color-hairline-accent: #60a5fa;
+}
+
+/* Light mode tokens — WCAG 2.2 AA (>= 4.5:1 text/links/headings, >= 3.0:1 hairlines) */
+:root[data-theme='light'],
+[data-theme='light'] ::backdrop {
+  --sl-color-accent-low: #dbeafe;
+  --sl-color-accent: #1d4ed8;
+  --sl-color-accent-high: #1e3a8a;
+
+  --sl-color-white: #09090b;
+  --sl-color-gray-1: #18181b;
+  --sl-color-gray-2: #27272a;
+  --sl-color-gray-3: #3f3f46;
+  --sl-color-gray-4: #52525b;
+  --sl-color-gray-5: #d4d4d8;
+  --sl-color-gray-6: #f4f4f5;
+  --sl-color-gray-7: #e4e4e7;
+  --sl-color-black: #ffffff;
+
+  --sl-color-text: #18181b;
+  --sl-color-text-accent: #1d4ed8;
+  --sl-color-text-invert: #ffffff;
+  --sl-color-bg: #ffffff;
+  --sl-color-bg-nav: #f4f4f5;
+  --sl-color-bg-sidebar: #f4f4f5;
+  --sl-color-bg-inline-code: #f4f4f5;
+  --sl-color-bg-accent: #1d4ed8;
+  --sl-color-hairline: #71717a;
+  --sl-color-hairline-light: #71717a;
+  --sl-color-hairline-shade: #71717a;
+  --sl-color-hairline-accent: #1d4ed8;
+}
+
+/* SC 1.4.10 Reflow at 320px */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.main-frame,
+.main-pane,
+.sl-markdown-content {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.sl-markdown-content :not(pre) > code {
+  overflow-wrap: anywhere;
+}
+
+/* High-contrast hairlines across markdown content */
+.sl-markdown-content pre:not(:where(.not-content *)),
+.sl-markdown-content blockquote:not(:where(.not-content *)),
+.sl-markdown-content :is(th, td):not(:where(.not-content *)),
+.sl-markdown-content details:not(:where(.not-content *)),
+.sl-markdown-content hr:not(:where(.not-content *)) {
+  border-color: var(--sl-color-hairline);
+}
+
+/* Keyboard-scrollable tables wrapped by MarkdownContent.astro */
+.sl-table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.5rem;
+}
+
+.sl-table-scroll table {
+  display: table;
+  width: 100%;
+  margin-top: 0;
+}
+
+.sl-table-scroll:focus-visible,
+.sl-markdown-content pre[role='region']:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
+}
+
+/* Accessible pipeline diagram wrapper in handbook/index.md */
+.pipeline-diagram {
+  margin: 1rem 0;
+  max-width: 100%;
+}
+
+.pipeline-diagram pre {
+  overflow-x: auto;
+  max-width: 100%;
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 0.5rem;
+  background-color: var(--sl-color-bg-inline-code);
+  padding: 0.75rem 1rem;
+  margin: 0;
+}
+
+.pipeline-diagram figcaption {
+  margin-top: 0.5rem;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-2);
+}
+
+/* SC 2.5.8 Minimum 24x24px interactive targets & focus-visible rings */
+header a,
+header button,
+footer a,
+.pagination-links a {
+  min-height: 24px;
+  min-width: 24px;
+}
+
+header a:focus-visible,
+header button:focus-visible,
+footer a:focus-visible,
+nav a:focus-visible,
+.sl-markdown-content a:focus-visible {
+  outline: 2px solid var(--sl-color-accent);
+  outline-offset: 2px;
 }
