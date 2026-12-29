@@ -391,7 +391,15 @@ def supervise(command: list[str], t: Thresholds, *, interval: float = 5.0,
             break
         if max_polls and peaks.samples >= max_polls:
             break
-        sleep(max(0.5, interval))
+        wait_s = max(0.5, interval)
+        if sleep is time.sleep:
+            try:
+                proc.wait(timeout=wait_s)
+                break                                   # job exited during the interval; don't stall
+            except subprocess.TimeoutExpired:
+                pass
+        else:
+            sleep(wait_s)
     _terminate_job(proc)                                # never leave the child running
     return SuperviseResult(
         job_rc=proc.poll(), verdict=("abort" if breach_report else "ok"),

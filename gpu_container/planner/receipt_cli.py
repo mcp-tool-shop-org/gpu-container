@@ -127,7 +127,15 @@ def _main(argv: list[str] | None = None) -> int:
             plan, measured_decode_tok_s=decode, model_name=args.model_name, quant=args.quant,
             created=args.created, rig=args.rig, source=args.source or "gpu-container-receipt",
         )
-        dest = CalibrationStore(args.calibration_dir).add(point)
+        try:
+            dest = CalibrationStore(args.calibration_dir).add(point)
+        except ValueError as e:
+            raise GpuContainerError(
+                "INPUT_BAD_CALIBRATION_PATH",
+                str(e),
+                hint="pass a plain ISO date (e.g. 2026-06-04) without path separators or '..'",
+                cause=str(e),
+            ) from e
         receipt.notes.append(f"recalibration: appended a CalibrationPoint to {dest} "
                              f"(efficiency {point.efficiency * 100:.0f}% at N={point.n_cpu_moe}).")
     elif args.calibration_dir:
