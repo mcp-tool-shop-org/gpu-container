@@ -93,10 +93,14 @@ class _SiteHtmlInspector(HTMLParser):
         elif tag == "img":
             if any(t == "header" for t, _ in self.stack):
                 self.header_imgs.append(attr_map)
-        elif tag == "kbd":
+        elif (
+            tag == "kbd"
+            and self.stack
+            and self.stack[-1][0] == "button"
+            and "data-open-modal" in self.stack[-1][1]
+        ):
             # Only check the outer <kbd> directly inside button[data-open-modal].
-            if self.stack and self.stack[-1][0] == "button" and "data-open-modal" in self.stack[-1][1]:
-                self.search_btn_kbds.append(attr_map)
+            self.search_btn_kbds.append(attr_map)
         self.stack.append((tag, attr_map))
 
     def handle_endtag(self, tag: str) -> None:
