@@ -5,7 +5,7 @@ Contributions to `gpu-container` are welcome. Keep changes focused, offline-test
 ## Development Setup
 
 Requirements:
-- Python 3.11 or 3.12 (`requires-python = ">=3.10"`, locked for `>=3.11` via `uv.lock`)
+- Python 3.11 or 3.12 (`requires-python = ">=3.11"`, locked via `uv.lock`)
 - [`uv`](https://docs.astral.sh/uv/) for locked environment management
 - Node.js 22+ (for the `npm/` launcher checks, `site/`, and Atlas boundary checks)
 
