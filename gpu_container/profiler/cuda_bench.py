@@ -142,7 +142,7 @@ def _time_copies(lib, dst, src, nbytes, kind, iters) -> list | None:
     if lib.cudaEventCreate(ctypes.byref(stop)) != _cudaSuccess:
         lib.cudaEventDestroy(start)
         return None
-    times = []
+    times: list[float] = []
     try:
         for _ in range(iters):
             lib.cudaEventRecord(start, None)
@@ -271,7 +271,8 @@ def measure_pinnable_ceiling(
     lib.cudaSetDevice(0)
 
     # Doubling ladder from start up to (and including) the safety cap.
-    ladder, mib = [], max(1, start_mib)
+    ladder: list[int] = []
+    mib = max(1, start_mib)
     while mib < max_mib:
         ladder.append(mib)
         mib *= 2

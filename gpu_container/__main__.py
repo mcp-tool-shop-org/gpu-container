@@ -14,6 +14,7 @@ and so a frozen binary only pulls what the chosen command needs.
 from __future__ import annotations
 
 import sys
+from typing import Any
 
 # Absolute (not `from . import`): this module is the PyInstaller --onefile entry, run as a top-level
 # `__main__` with no parent package — a relative import raises "attempted relative import with no
@@ -55,7 +56,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"gpu-container: unknown command '{cmd}'\n\n{_USAGE}", file=sys.stderr)
         return 2
     import importlib
-    return importlib.import_module(mod).main(rest)
+    module: Any = importlib.import_module(mod)
+    return int(module.main(rest))
 
 
 if __name__ == "__main__":

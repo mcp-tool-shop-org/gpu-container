@@ -35,7 +35,7 @@ import re
 from bisect import bisect_left
 from collections import defaultdict
 from collections.abc import Iterable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, fields
 from pathlib import Path
 from statistics import median
 from typing import NamedTuple
@@ -159,7 +159,7 @@ class CalibrationPoint:
     def from_dict(cls, d: dict) -> CalibrationPoint:
         if not isinstance(d, dict):
             raise ValueError(f"expected object for CalibrationPoint, got {type(d).__name__}")
-        known = {f for f in cls.__dataclass_fields__}  # type: ignore[attr-defined]
+        known = {f.name for f in fields(cls)}
         kw = {k: v for k, v in d.items() if k in known}
         if not isinstance(kw.get("model"), str):
             raise ValueError("invalid model: expected string")

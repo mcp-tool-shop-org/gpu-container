@@ -33,7 +33,7 @@ from __future__ import annotations
 
 import json
 import math
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from statistics import median
 
 DEFAULT_COVERAGE_TARGET = 0.90
@@ -80,7 +80,7 @@ class ActivationTrace:
     def from_dict(cls, d: dict) -> ActivationTrace:
         if not isinstance(d, dict):
             raise ValueError(f"expected object for ActivationTrace, got {type(d).__name__}")
-        known = set(cls.__dataclass_fields__)  # type: ignore[attr-defined]
+        known = {f.name for f in fields(cls)}
         kw = {k: v for k, v in d.items() if k in known}
         for int_field in ("num_experts", "experts_per_token", "n_tokens"):
             val = kw.get(int_field)

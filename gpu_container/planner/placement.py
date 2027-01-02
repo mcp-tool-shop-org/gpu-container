@@ -187,7 +187,7 @@ def plan_llama_cpp(
     flags = f"-ngl 99 --n-cpu-moe {N} -c {ctx_len} -fa on"
     cmd_model = f"-hf {model_ref}" if model_ref else "-m <model.gguf>"
 
-    if verdict == "refuse" and below_floor:
+    if verdict == "refuse" and below_floor and ceiling is not None:
         msg = (f"REFUSE: even the roofline CEILING for the best plan (--n-cpu-moe {N}) is "
                f"~{ceiling:.2f} tok/s < {floor_tok_s} floor — real decode is lower still. "
                f"You probably expected {model.name} to be usable; with {N}/{Lm} expert layers on CPU "
@@ -198,15 +198,23 @@ def plan_llama_cpp(
                f"~{ram_avail_mib/1024:.1f} GiB available.")
     else:
         tier = "fully in VRAM" if N == 0 else f"{N}/{Lm} expert layers on CPU RAM"
-        if calib_n:
+        if (
+            calib_n
+            and calibrated is not None
+            and band_low is not None
+            and band_high is not None
+            and ceiling is not None
+        ):
             forecast = (f"~{calibrated:.0f} tok/s (calibrated, band [{band_low:.0f}, {band_high:.0f}]; "
                         f"roofline ceiling {ceiling:.0f}, from {calib_n} receipt(s))")
-        else:
+        elif ceiling is not None:
             forecast = f"<= {ceiling:.0f} tok/s (roofline ceiling — real is a fraction; run a receipt to calibrate)"
+        else:
+            forecast = "unknown (bandwidth model could not compute a ceiling)"
         msg = (f"SHIP: {model.name} {tier}. Decode {forecast}. "
                f"VRAM ~{vu:.0f}/{vram_budget:.0f} MiB, CPU-expert RAM ~{ram_used_mib/1024:.1f} GiB. "
                f"Launch: llama-cli {cmd_model} {flags}")
-        if calib_n and calibrated < floor_tok_s <= ceiling:
+        if calib_n and calibrated is not None and ceiling is not None and calibrated < floor_tok_s <= ceiling:
             msg += (f" — borderline: the calibrated forecast (~{calibrated:.1f}) dips below the {floor_tok_s} "
                     f"tok/s floor though the ceiling clears it; the receipt will settle it.")
 

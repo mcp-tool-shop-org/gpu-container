@@ -46,6 +46,7 @@ import sys
 import threading
 import time
 from dataclasses import asdict, dataclass, field
+from typing import Any
 
 from .errors import GpuContainerError, guard
 
@@ -154,7 +155,7 @@ def sample_nvidia_smi(run=subprocess.run) -> Sample:
         s.notes.append("nvidia-smi returned no rows")
         return s
 
-    gpus = []
+    gpus: list[dict[str, float | None]] = []
     for line in rows:
         p = [x.strip() for x in line.split(",")]
         if len(p) < 6:
@@ -175,15 +176,15 @@ def sample_nvidia_smi(run=subprocess.run) -> Sample:
     # power: the GPU drawing the highest % of its limit (carry its absolute w + limit for a coherent pair)
     pw_gpus = [g for g in gpus if g["power_pct"] is not None]
     if pw_gpus:
-        g = max(pw_gpus, key=lambda g: g["power_pct"])
+        g = max(pw_gpus, key=lambda item: item["power_pct"] if item["power_pct"] is not None else -math.inf)
         s.gpu_power_w, s.gpu_power_limit_w, s.gpu_power_pct = g["power_w"], g["limit_w"], g["power_pct"]
     # vram: the fullest GPU (carry its used + total)
     vr_gpus = [g for g in gpus if g["vram_pct"] is not None]
     if vr_gpus:
-        g = max(vr_gpus, key=lambda g: g["vram_pct"])
+        g = max(vr_gpus, key=lambda item: item["vram_pct"] if item["vram_pct"] is not None else -math.inf)
         s.gpu_vram_used_mib, s.gpu_vram_total_mib, s.gpu_vram_pct = g["vram_used"], g["vram_total"], g["vram_pct"]
-    temps = [g["temp_c"] for g in gpus if g["temp_c"] is not None]
-    utils = [g["util"] for g in gpus if g["util"] is not None]
+    temps = [t for g in gpus if (t := g["temp_c"]) is not None]
+    utils = [u for g in gpus if (u := g["util"]) is not None]
     s.gpu_temp_c = max(temps) if temps else None
     s.gpu_util_pct = max(utils) if utils else None
     if s.gpu_count > 1:
@@ -396,7 +397,7 @@ def supervise(command: list[str], t: Thresholds, *, interval: float = 5.0,
     proc = popen(command)
     peaks = PeakTracker()
     breach_report: WatchdogReport | None = None
-    old_handlers: dict[int, object] = {}
+    old_handlers: dict[signal.Signals, Any] = {}
 
     def _on_signal(signum, _frame):
         raise KeyboardInterrupt(f"interrupted by signal {signum}")
@@ -411,7 +412,8 @@ def supervise(command: list[str], t: Thresholds, *, interval: float = 5.0,
             if proc.poll() is not None:
                 break                                   # job finished on its own
             rep = evaluate(sampler(), t)
-            peaks.update(rep.sample)
+            if rep.sample is not None:
+                peaks.update(rep.sample)
             if emit:
                 emit(rep)
             if rep.verdict == "abort":
@@ -449,19 +451,21 @@ def supervise(command: list[str], t: Thresholds, *, interval: float = 5.0,
 def _human(r: WatchdogReport) -> str:
     s = r.sample
     bits = []
-    if s.gpu_power_pct is not None:
-        bits.append(f"power {s.gpu_power_pct:.0f}%")
-    if s.gpu_temp_c is not None:
-        bits.append(f"{s.gpu_temp_c:.0f}C")
-    if s.gpu_vram_pct is not None:
-        bits.append(f"vram {s.gpu_vram_pct:.0f}%")
-    if s.host_mem_pct is not None:
-        bits.append(f"host-mem {s.host_mem_pct:.0f}%")
-    if s.host_avail_mib is not None:
-        bits.append(f"host-free {s.host_avail_mib / 1024:.1f}GiB")
-    tag = f" [{s.mem_source}]" if s.mem_source else ""
-    if s.gpu_count and s.gpu_count > 1:
-        tag += f" [{s.gpu_count}GPU worst-case]"
+    tag = ""
+    if s is not None:
+        if s.gpu_power_pct is not None:
+            bits.append(f"power {s.gpu_power_pct:.0f}%")
+        if s.gpu_temp_c is not None:
+            bits.append(f"{s.gpu_temp_c:.0f}C")
+        if s.gpu_vram_pct is not None:
+            bits.append(f"vram {s.gpu_vram_pct:.0f}%")
+        if s.host_mem_pct is not None:
+            bits.append(f"host-mem {s.host_mem_pct:.0f}%")
+        if s.host_avail_mib is not None:
+            bits.append(f"host-free {s.host_avail_mib / 1024:.1f}GiB")
+        tag = f" [{s.mem_source}]" if s.mem_source else ""
+        if s.gpu_count and s.gpu_count > 1:
+            tag += f" [{s.gpu_count}GPU worst-case]"
     br = "; ".join(f"{b.metric}={b.value} vs {b.threshold} ({b.level})" for b in r.breaches)
     return f"[{r.verdict.upper()}]{tag} {', '.join(bits) or 'no metrics'}" + (f" — {br}" if br else "")
 
@@ -470,7 +474,7 @@ def _append_log(path: str, rep: WatchdogReport, elapsed_s: float) -> None:
     """Append one poll to a JSONL trajectory log — so an AI reads the TREND, not just the instant."""
     entry = {
         "elapsed_s": elapsed_s, "t": time.time(), "verdict": rep.verdict,
-        "sample": rep.sample.to_dict(),
+        "sample": rep.sample.to_dict() if rep.sample is not None else None,
         "breaches": [asdict(b) for b in rep.breaches],
     }
     with open(path, "a", encoding="utf-8") as f:
@@ -529,8 +533,9 @@ def _run_supervise(args: argparse.Namespace) -> int:
             print(rep.to_json())
         else:
             print(_human(rep), file=sys.stderr)
-        for n in rep.sample.notes:
-            print(f"  note: {n}", file=sys.stderr)
+        if rep.sample is not None:
+            for n in rep.sample.notes:
+                print(f"  note: {n}", file=sys.stderr)
         if args.log:
             _append_log(args.log, rep, round(time.monotonic() - t0, 2))
 
@@ -547,7 +552,8 @@ def _run_supervise(args: argparse.Namespace) -> int:
               f"(feed it to `gpu-container-receipt --peaks {args.peaks_out}`)", file=sys.stderr)
 
     if res.breached:
-        print(f"ABORT: {res.breach.action_taken}", file=sys.stderr)
+        action = res.breach.action_taken if res.breach is not None else None
+        print(f"ABORT: {action}", file=sys.stderr)
         return _EXIT["abort"]                         # 7 — the safety verdict dominates
     if res.job_rc:                                    # job's own non-zero exit (no watchdog breach)
         print(f"job exited {res.job_rc} (no watchdog breach)", file=sys.stderr)
@@ -557,8 +563,10 @@ def _run_supervise(args: argparse.Namespace) -> int:
 
 def _main(argv: list[str] | None = None) -> int:
     for _stream in (sys.stdout, sys.stderr):
-        with contextlib.suppress(AttributeError, ValueError):
-            _stream.reconfigure(encoding="utf-8")
+        reconfigure = getattr(_stream, "reconfigure", None)
+        if callable(reconfigure):
+            with contextlib.suppress(AttributeError, ValueError):
+                reconfigure(encoding="utf-8")
 
     ap = argparse.ArgumentParser(
         prog="gpu-container-watchdog",
@@ -606,8 +614,9 @@ def _main(argv: list[str] | None = None) -> int:
     def one() -> WatchdogReport:
         rep = evaluate(sample(), t)
         print(rep.to_json() if args.json else _human(rep), file=sys.stdout if args.json else sys.stderr)
-        for n in rep.sample.notes:
-            print(f"  note: {n}", file=sys.stderr)
+        if rep.sample is not None:
+            for n in rep.sample.notes:
+                print(f"  note: {n}", file=sys.stderr)
         if args.log:
             _append_log(args.log, rep, round(time.monotonic() - t0, 2))
         return rep

@@ -39,7 +39,7 @@ def _mount_for(path: str) -> tuple[str | None, str | None, str | None]:
     except OSError:
         return (None, None, None)
     target = os.path.abspath(path)
-    best = (None, None, None)
+    best: tuple[str | None, str | None, str | None] = (None, None, None)
     best_len = -1
     for mp, fstype, dev in entries:
         if (target == mp or target.startswith(mp.rstrip("/") + "/") or mp == "/") and len(mp) > best_len:
@@ -152,7 +152,7 @@ def measure_nvme(bench_dir: str | None = None, size_gib: int = 4,
         except OSError:
             pass
 
-    errors = []
+    errors: list[str] = []
     if "error" in seq:
         errors.append("seq: " + seq["error"])
     elif seq.get("bw_bytes"):
