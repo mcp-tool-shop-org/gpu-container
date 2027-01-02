@@ -32,12 +32,18 @@ COPY gpu_container ./gpu_container
 RUN /tmp/uv export --frozen --no-dev --extra gpu --extra host --no-emit-project --output-file /tmp/requirements.txt \
     && pip3 install --no-cache-dir --break-system-packages --require-hashes -r /tmp/requirements.txt \
     && /tmp/uv pip install --system --break-system-packages --no-cache --no-deps . \
-    && rm -f /tmp/uv /tmp/requirements.txt
+    && rm -f /tmp/uv /tmp/requirements.txt \
+    && groupadd --system --gid 10001 appuser \
+    && useradd --system --uid 10001 --gid appuser --home-dir /nonexistent --shell /usr/sbin/nologin appuser \
+    && mkdir -p /bench \
+    && chown -R appuser:appuser /app /bench
 
 # The NVMe bench writes here. Mount an ext4-backed volume (named volumes live on the WSL2
 # ext4 vdisk — fast); NEVER a /mnt/<letter> drvfs bind (9p, ~5-10x slower) or the overlay
 # layer (breaks O_DIRECT). The profiler refuses the wrong filesystem rather than mismeasure.
 ENV GPU_CONTAINER_BENCH_DIR=/bench
 VOLUME ["/bench"]
+
+USER appuser
 
 ENTRYPOINT ["python3", "-m", "gpu_container.profiler.cli"]

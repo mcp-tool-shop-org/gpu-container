@@ -28,7 +28,8 @@ def run(label: str, cmd: list[str], ok_codes=(0,)) -> bool:
 def main(argv: list[str]) -> int:
     results: list[tuple[str, bool]] = []
 
-    results.append(("tests", run("tests", [PY, "-m", "pytest", "-q"])))
+    if "--skip-tests" not in argv:
+        results.append(("tests", run("tests", [PY, "-m", "pytest", "-q"])))
 
     # CLI smoke — every command must import + parse (argparse --help exits 0).
     for mod in ("profiler.cli", "planner.cli", "planner.receipt_cli",

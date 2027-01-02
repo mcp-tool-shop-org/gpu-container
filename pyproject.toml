@@ -7,7 +7,7 @@ name = "gpu-container"
 version = "0.1.6"
 description = "Model-aware inference memory-placement planner for single-GPU rigs — profile, plan, prove."
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 license = "MIT"
 authors = [{ name = "mcp-tool-shop", email = "64996768+mcp-tool-shop@users.noreply.github.com" }]
 keywords = ["llm", "inference", "gpu", "moe", "offload", "vram", "placement", "profiler"]
@@ -42,6 +42,16 @@ gpu-container-watchdog = "gpu_container.watchdog:main"
 [tool.hatch.build.targets.wheel]
 packages = ["gpu_container"]
 
+[tool.hatch.build.targets.sdist]
+include = [
+  "/gpu_container",
+  "/tests",
+  "/pyproject.toml",
+  "/README.md",
+  "/LICENSE",
+  "/CHANGELOG.md",
+]
+
 [tool.ruff]
 target-version = "py311"
 line-length = 120
@@ -65,6 +75,3 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-
-[tool.uv]
-environments = ["python_full_version >= '3.11'"]

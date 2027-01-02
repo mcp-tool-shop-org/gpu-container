@@ -24,7 +24,7 @@ on:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
 
@@ -62,7 +62,7 @@ jobs:
         run: uv run --no-sync pytest -W error
       - name: Verify CLI smoke and seed consistency
         run: |
-          uv run --no-sync python scripts/verify.py
+          uv run --no-sync python scripts/verify.py --skip-tests
           uv run --no-sync python scripts/gen_calibration_seed.py --check
 
   deps:
