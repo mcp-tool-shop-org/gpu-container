@@ -505,3 +505,44 @@ def test_watchdog_supervise_returns_immediately_on_child_exit() -> None:
     assert res.verdict == "ok"
     assert res.job_rc == 0
     assert elapsed_s < 0.5, f"supervise stalled for {elapsed_s:.3f}s after immediate child exit (interval=2.0s)"
+
+
+# --- de9625ff / 6d554b2f / 2753affe: sdist filter, Python >=3.11, non-root Docker, CI ---
+
+def test_pyproject_sdist_filter_and_python_floor() -> None:
+    import tomllib
+
+    repo_root = Path(__file__).resolve().parent.parent
+    data = tomllib.loads((repo_root / "pyproject.toml").read_text(encoding="utf-8"))
+    assert data["project"]["requires-python"] == ">=3.11"
+    sdist = data["tool"]["hatch"]["build"]["targets"]["sdist"]
+    include = set(sdist["include"])
+    assert {"/gpu_container", "/pyproject.toml", "/README.md", "/LICENSE"} <= include
+    for forbidden in ("/site", "/.github", "/.claude", "/npm", "/fuzz", "/atlas", "/docs"):
+        assert forbidden not in include
+
+
+def test_dockerfile_non_root_user_and_dockerignore() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    dockerfile = (repo_root / "Dockerfile").read_text(encoding="utf-8")
+    user_idx = dockerfile.find("\nUSER appuser")
+    entry_idx = dockerfile.find("\nENTRYPOINT ")
+    chown_idx = dockerfile.find("chown -R appuser:appuser /app /bench")
+    vol_idx = dockerfile.find('VOLUME ["/bench"]')
+    assert user_idx != -1 and entry_idx != -1 and user_idx < entry_idx
+    assert chown_idx != -1 and vol_idx != -1 and chown_idx < vol_idx
+
+    ignore_lines = {
+        line.strip()
+        for line in (repo_root / ".dockerignore").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.strip().startswith("#")
+    }
+    assert {".github", ".claude", "site", "npm", "fuzz", "atlas", ".venv", "dist", "build"} <= ignore_lines
+
+
+def test_ci_workflow_pr_scoped_concurrency_and_single_pytest() -> None:
+    repo_root = Path(__file__).resolve().parent.parent
+    ci_yml = (repo_root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    assert "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in ci_yml
+    assert "cancel-in-progress: true" not in ci_yml
+    assert "python scripts/verify.py --skip-tests" in ci_yml
