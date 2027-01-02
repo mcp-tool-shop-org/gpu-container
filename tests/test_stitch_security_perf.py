@@ -521,6 +521,13 @@ def test_pyproject_sdist_filter_and_python_floor() -> None:
     for forbidden in ("/site", "/.github", "/.claude", "/npm", "/fuzz", "/atlas", "/docs"):
         assert forbidden not in include
 
+    uv_lock_head = "\n".join((repo_root / "uv.lock").read_text(encoding="utf-8").splitlines()[:10])
+    assert 'requires-python = ">=3.11"' in uv_lock_head
+
+    contributing = (repo_root / "CONTRIBUTING.md").read_text(encoding="utf-8")
+    assert 'requires-python = ">=3.11"' in contributing
+    assert 'requires-python = ">=3.10"' not in contributing
+
 
 def test_dockerfile_non_root_user_and_dockerignore() -> None:
     repo_root = Path(__file__).resolve().parent.parent
@@ -546,3 +553,6 @@ def test_ci_workflow_pr_scoped_concurrency_and_single_pytest() -> None:
     assert "cancel-in-progress: ${{ github.event_name == 'pull_request' }}" in ci_yml
     assert "cancel-in-progress: true" not in ci_yml
     assert "python scripts/verify.py --skip-tests" in ci_yml
+    assert "uv build --sdist --out-dir" in ci_yml
+    assert "import tarfile" in ci_yml
+    assert "Requires-Python: >=3.11" in ci_yml

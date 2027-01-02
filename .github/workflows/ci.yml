@@ -64,6 +64,70 @@ jobs:
         run: |
           uv run --no-sync python scripts/verify.py --skip-tests
           uv run --no-sync python scripts/gen_calibration_seed.py --check
+      - name: Verify sdist contents and Python floor
+        if: matrix.python-version == '3.12'
+        run: |
+          TMP_DIST=$(mktemp -d)
+          trap 'rm -rf "$TMP_DIST"' EXIT
+          uv build --sdist --out-dir "$TMP_DIST"
+          uv run --no-sync python - "$TMP_DIST" <<'PY'
+          import sys
+          import tarfile
+          from pathlib import Path, PurePosixPath
+
+          sdists = list(Path(sys.argv[1]).glob("*.tar.gz"))
+          assert len(sdists) == 1, f"Expected 1 sdist tarball, found {sdists}"
+
+          forbidden_top = {
+              ".github",
+              ".claude",
+              "site",
+              "npm",
+              "fuzz",
+              "atlas",
+              "docs",
+              "scripts",
+              ".venv",
+              "dist",
+              "build",
+              "RELEASE_ASSESSMENT.md",
+              "SCORECARD.md",
+              "SHIP_GATE.md",
+          }
+          required_top = {"gpu_container", "pyproject.toml", "README.md", "LICENSE", "PKG-INFO"}
+          top_entries: set[str] = set()
+          leaked: list[str] = []
+          pkg_info_member = None
+
+          with tarfile.open(sdists[0], "r:gz") as tf:
+              for member in tf.getmembers():
+                  parts = PurePosixPath(member.name).parts
+                  if len(parts) < 2:
+                      continue
+                  top = parts[1]
+                  top_entries.add(top)
+                  if top == "PKG-INFO" and len(parts) == 2:
+                      pkg_info_member = member
+                  if (
+                      top in forbidden_top
+                      or (top.startswith("README.") and top != "README.md")
+                      or top.startswith("KICKOFF-")
+                      or "__pycache__" in parts
+                      or member.name.endswith(".pyc")
+                  ):
+                      leaked.append(member.name)
+
+              assert not leaked, f"sdist leaked unexpected files: {leaked[:10]}"
+              missing = required_top - top_entries
+              assert not missing, f"sdist missing required entries: {sorted(missing)}"
+              assert pkg_info_member is not None, "sdist missing root PKG-INFO"
+              fh = tf.extractfile(pkg_info_member)
+              assert fh is not None, "Unable to read PKG-INFO from sdist"
+              pkg_info = fh.read().decode("utf-8")
+              assert "Requires-Python: >=3.11" in pkg_info.splitlines(), (
+                  "PKG-INFO does not declare Requires-Python: >=3.11"
+              )
+          PY
 
   deps:
     # Dependency scanning (shipcheck gate D3). Scans locked [gpu,host,ci] trees via pip-audit.
