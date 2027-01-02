@@ -214,7 +214,7 @@ def _build(dc_type: Any, value: Any) -> Any:
     older profile.json still loads against a newer schema. Rejects non-object payloads
     and missing required fields with ValueError so CLI callers catch them cleanly.
     """
-    if not is_dataclass(dc_type):
+    if not (isinstance(dc_type, type) and is_dataclass(dc_type)):
         return value
     if not isinstance(value, dict):
         raise ValueError(f"expected object for {dc_type.__name__}, got {type(value).__name__}")

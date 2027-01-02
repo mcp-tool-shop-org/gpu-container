@@ -41,8 +41,10 @@ def _read(path: str | None) -> str:
 
 def _main(argv: list[str] | None = None) -> int:
     for _stream in (sys.stdout, sys.stderr):
-        with contextlib.suppress(AttributeError, ValueError):
-            _stream.reconfigure(encoding="utf-8")
+        reconfigure = getattr(_stream, "reconfigure", None)
+        if callable(reconfigure):
+            with contextlib.suppress(AttributeError, ValueError):
+                reconfigure(encoding="utf-8")
 
     ap = argparse.ArgumentParser(
         prog="gpu-container-receipt",
@@ -136,8 +138,9 @@ def _main(argv: list[str] | None = None) -> int:
                 hint="pass a plain ISO date (e.g. 2026-06-04) without path separators or '..'",
                 cause=str(e),
             ) from e
+        eff_note = f"efficiency {point.efficiency * 100:.0f}%" if point.efficiency is not None else "efficiency unknown"
         receipt.notes.append(f"recalibration: appended a CalibrationPoint to {dest} "
-                             f"(efficiency {point.efficiency * 100:.0f}% at N={point.n_cpu_moe}).")
+                             f"({eff_note} at N={point.n_cpu_moe}).")
     elif args.calibration_dir:
         receipt.notes.append("note: --calibration-dir given but no --model-name; skipped the write-back.")
 

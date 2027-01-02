@@ -17,9 +17,7 @@ on:
       - 'npm/package-lock.json'
       - 'npm/bin/**'
       - '.github/workflows/**'
-      - 'site/package.json'
-      - 'site/package-lock.json'
-      - 'site/astro.config.mjs'
+      - 'site/**'
       - 'atlas/**'
   pull_request:
   workflow_dispatch:
@@ -58,6 +56,8 @@ jobs:
         run: uv sync --frozen --dev --group ci --extra host
       - name: Lint
         run: uv run --no-sync ruff check .
+      - name: Typecheck
+        run: uv run --no-sync mypy
       - name: Test
         run: uv run --no-sync pytest -W error
       - name: Verify CLI smoke and seed consistency
@@ -105,3 +105,11 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm audit --audit-level=high
+      - name: Build docs site
+        working-directory: site
+        run: npm run build
+      - name: Verify built docs HTML
+        run: |
+          test -f site/dist/index.html
+          test -f site/dist/handbook/index.html
+          python3 -m unittest tests/test_site_a11y.py -v

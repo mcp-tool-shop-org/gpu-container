@@ -46,8 +46,9 @@ def _trace_from_imatrix(path: str, model_name: str, topk: int) -> ActivationTrac
         raise ValueError("no per-expert counts (ffn_down_exps.weight.counts) in this imatrix — "
                          "is it a llama-imatrix .gguf for an MoE model?")
     E = len(next(iter(counts.values())))
-    layers = [{"layer_index": L, "expert_counts": counts[L]} for L in sorted(counts)]
-    n_tokens = (sum(layers[0]["expert_counts"]) // topk) if topk else 0
+    sorted_layers = sorted(counts)
+    layers = [{"layer_index": L, "expert_counts": counts[L]} for L in sorted_layers]
+    n_tokens = (sum(counts[sorted_layers[0]]) // topk) if topk else 0
     return ActivationTrace.from_dict({
         "model": model_name, "num_experts": E, "experts_per_token": topk,
         "n_tokens": n_tokens, "layers": layers, "source": f"llama-imatrix per-expert counts: {path}",
@@ -56,8 +57,10 @@ def _trace_from_imatrix(path: str, model_name: str, topk: int) -> ActivationTrac
 
 def _main(argv: list[str] | None = None) -> int:
     for _stream in (sys.stdout, sys.stderr):
-        with contextlib.suppress(AttributeError, ValueError):
-            _stream.reconfigure(encoding="utf-8")
+        reconfigure = getattr(_stream, "reconfigure", None)
+        if callable(reconfigure):
+            with contextlib.suppress(AttributeError, ValueError):
+                reconfigure(encoding="utf-8")
 
     ap = argparse.ArgumentParser(
         prog="gpu-container-concentration",
@@ -83,11 +86,12 @@ def _main(argv: list[str] | None = None) -> int:
                                     hint="pass --trace with an L×E counts JSON instead, "
                                          "or `pip install gguf` for the --imatrix path") from e
     else:
-        trace = load_trace(args.trace)
-        if trace is None:
+        loaded = load_trace(args.trace)
+        if loaded is None:
             raise GpuContainerError("IO_TRACE_UNREADABLE", f"could not load a trace from {args.trace}",
                                     hint="expected an ActivationTrace JSON "
                                          "(model, num_experts, experts_per_token, layers[])")
+        trace = loaded
 
     rep = analyze_concentration(trace, coverage_target=args.coverage, cache_helps_threshold=args.threshold)
 

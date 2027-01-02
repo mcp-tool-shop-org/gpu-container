@@ -21,8 +21,10 @@ from .placement import plan_llama_cpp
 
 def _main(argv: list[str] | None = None) -> int:
     for _stream in (sys.stdout, sys.stderr):
-        with contextlib.suppress(AttributeError, ValueError):
-            _stream.reconfigure(encoding="utf-8")
+        reconfigure = getattr(_stream, "reconfigure", None)
+        if callable(reconfigure):
+            with contextlib.suppress(AttributeError, ValueError):
+                reconfigure(encoding="utf-8")
 
     ap = argparse.ArgumentParser(
         prog="gpu-container-plan",

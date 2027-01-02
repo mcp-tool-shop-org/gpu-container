@@ -90,8 +90,10 @@ def _main(argv: list[str] | None = None) -> int:
 
     # Windows consoles default to cp1252; the profile JSON (ensure_ascii=False) can carry
     # non-ASCII (e.g. accented model names) — make stdout utf-8 so printing never crashes.
-    with contextlib.suppress(AttributeError, ValueError):
-        sys.stdout.reconfigure(encoding="utf-8")
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if callable(reconfigure):
+        with contextlib.suppress(AttributeError, ValueError):
+            reconfigure(encoding="utf-8")
 
     created = args.date or _today()
 

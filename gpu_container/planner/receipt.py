@@ -99,14 +99,15 @@ def build_receipt(
     within = (lo <= decode_tok_s <= hi) if (decode_tok_s and lo is not None and hi is not None) else None
 
     notes: list[str] = []
-    if eff_pct is not None:
+    if eff_pct is not None and decode_tok_s is not None and ceiling is not None:
         notes.append(f"realized {eff_pct:.0f}% of the roofline ceiling ({decode_tok_s:.1f} of {ceiling:.0f} tok/s) "
                      f"— this efficiency is the calibration seed for the next plan.")
         if decode_tok_s > ceiling:
             notes.append("ANDON: measured EXCEEDS the ceiling — the bandwidth model is wrong (check "
                          "vram_bw / bytes_per_weight assumptions), not just inefficient.")
-    if within is not None:
-        notes.append(f"calibrated forecast {pred:.1f} tok/s, band [{lo:.1f}, {hi:.1f}] — measured "
+    if within is not None and decode_tok_s is not None and lo is not None and hi is not None:
+        pred_str = f"{pred:.1f}" if pred is not None else "unknown"
+        notes.append(f"calibrated forecast {pred_str} tok/s, band [{lo:.1f}, {hi:.1f}] — measured "
                      f"{decode_tok_s:.1f} {'LANDED INSIDE' if within else 'FELL OUTSIDE'} the band "
                      f"({'loop closed' if within else 'recalibrate: ingest this receipt and refit'}).")
     if plan.vram_used_mib and vram_used_mib:

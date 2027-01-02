@@ -17,6 +17,7 @@ import contextlib
 import os
 import platform
 import subprocess
+from typing import Any
 
 from . import cuda_bench, nvme_bench
 from .schema import BandwidthInfo, GpuInfo, HardwareProfile, MemoryInfo, PlatformInfo
@@ -43,6 +44,8 @@ def _nvidia_smi_query() -> list[str] | None:
 
 
 def _as_int(s: str | None) -> int | None:
+    if s is None:
+        return None
     try:
         return int(float(s))
     except (TypeError, ValueError):
@@ -106,7 +109,8 @@ def detect_gpu() -> GpuInfo:
     if not vals or len(vals) < 4:
         gpu = GpuInfo(name="unknown (nvidia-smi unavailable)")
     else:
-        g = dict(zip(_SMI_FIELDS, vals + [None] * (len(_SMI_FIELDS) - len(vals)), strict=False))
+        padded: list[str | None] = [*vals, *([None] * (len(_SMI_FIELDS) - len(vals)))]
+        g = dict(zip(_SMI_FIELDS, padded, strict=False))
         gpu = GpuInfo(
             name=_clean(g["name"]) or "unknown",
             vram_total_mib=_as_int(g["memory.total"]),
@@ -241,7 +245,7 @@ def measure_cpu_mem_bw(array_mib: int = 256, iters: int = 7) -> dict:
     """CPU RAM read+write bandwidth (GB/s) via a large out-of-cache numpy copy — the input the
     MoE CPU-offload throughput model keys off (CPU computes its experts at RAM bandwidth). Honest
     None if numpy is unavailable; the planner then flags a labelled default."""
-    out = {"gbps": None, "method": None}
+    out: dict[str, Any] = {"gbps": None, "method": None}
     try:
         import statistics
         import time
