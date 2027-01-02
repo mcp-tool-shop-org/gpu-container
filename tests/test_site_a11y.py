@@ -68,6 +68,7 @@ class _SiteHtmlInspector(HTMLParser):
         self.tables: list[tuple[bool, dict[str, str] | None]] = []
         self.pres: list[dict[str, str]] = []
         self.figures: list[dict[str, str]] = []
+        self.diagram_scrolls: list[dict[str, str]] = []
         self.header_imgs: list[dict[str, str]] = []
         self.search_btn_kbds: list[dict[str, str]] = []
         self.figcaptions: int = 0
@@ -84,6 +85,8 @@ class _SiteHtmlInspector(HTMLParser):
                 None,
             )
             self.tables.append((wrapper is not None, wrapper))
+        elif tag == "div" and "pipeline-diagram-scroll" in attr_map.get("class", "").split():
+            self.diagram_scrolls.append(attr_map)
         elif tag == "pre":
             self.pres.append(attr_map)
         elif tag == "figure":
@@ -159,7 +162,7 @@ class TestSiteDependenciesAndSource(unittest.TestCase):
         dark_vars = _extract_vars(_extract_rule_block(css, ":root:not([data-theme='light'])"))
         light_vars = _extract_vars(_extract_rule_block(css, ":root[data-theme='light']"))
 
-        for bg in ("#09090b", "#18181b"):
+        for bg in ("#09090b", "#0c0c0f", "#18181b"):
             for token in (
                 "--sl-color-white",
                 "--sl-color-gray-1",
@@ -176,8 +179,19 @@ class TestSiteDependenciesAndSource(unittest.TestCase):
                 ratio = _contrast_ratio(dark_vars[token], bg)
                 self.assertGreaterEqual(ratio, 3.0, f"DARK {token}={dark_vars[token]} on {bg}: {ratio:.2f}")
 
+        # Dark active sidebar links and focused skip links pair --sl-color-text-invert
+        # on --sl-color-text-accent and --sl-color-bg-accent.
+        self.assertGreaterEqual(
+            _contrast_ratio(dark_vars["--sl-color-text-invert"], dark_vars["--sl-color-text-accent"]),
+            4.5,
+        )
         self.assertGreaterEqual(
             _contrast_ratio(dark_vars["--sl-color-text-invert"], dark_vars["--sl-color-bg-accent"]),
+            4.5,
+        )
+        # Search input placeholder (--sl-color-gray-3 on --sl-color-black) >= 4.5:1.
+        self.assertGreaterEqual(
+            _contrast_ratio(dark_vars["--sl-color-gray-3"], dark_vars["--sl-color-black"]),
             4.5,
         )
 
@@ -200,9 +214,28 @@ class TestSiteDependenciesAndSource(unittest.TestCase):
                 self.assertGreaterEqual(ratio, 3.0, f"LIGHT {token}={light_vars[token]} on {bg}: {ratio:.2f}")
 
         self.assertGreaterEqual(
+            _contrast_ratio(light_vars["--sl-color-text-invert"], light_vars["--sl-color-text-accent"]),
+            4.5,
+        )
+        self.assertGreaterEqual(
             _contrast_ratio(light_vars["--sl-color-text-invert"], light_vars["--sl-color-bg-accent"]),
             4.5,
         )
+        self.assertGreaterEqual(
+            _contrast_ratio(light_vars["--sl-color-gray-3"], light_vars["--sl-color-black"]),
+            4.5,
+        )
+        # Table scroll wrapper, diagram scroll wrapper, and search border/placeholder rules.
+        table_rule = _extract_rule_block(css, ".sl-table-scroll table")
+        self.assertIn("display: table;", table_rule)
+        diagram_scroll_rule = _extract_rule_block(css, ".pipeline-diagram-scroll {")
+        self.assertIn("overflow-x: auto;", diagram_scroll_rule)
+        self.assertIn(".pipeline-diagram-scroll:focus-visible", css)
+        placeholder_rule = _extract_rule_block(
+            css, "#starlight__search .pagefind-ui__search-input::placeholder"
+        )
+        self.assertIn("opacity: 1;", placeholder_rule)
+        self.assertIn("color: var(--sl-color-gray-3);", placeholder_rule)
         # Light accent-low highlight surface stays readable.
         self.assertGreaterEqual(
             _contrast_ratio(light_vars["--sl-color-accent"], light_vars["--sl-color-accent-low"]),
@@ -227,6 +260,14 @@ class TestSiteDependenciesAndSource(unittest.TestCase):
         self.assertIn("import { Icon } from '@astrojs/starlight/components';", search)
         self.assertIn('aria-hidden="true"', search)
         self.assertIn("border: 1px solid var(--sl-color-hairline);", search)
+        self.assertIn(".pagefind-ui__search-input::placeholder", search)
+        self.assertIn("opacity: 1;", search)
+        self.assertIn("MutationObserver", search)
+        self.assertIn("disconnectedCallback", search)
+        self.assertIn(".pagefind-ui__message", search)
+        self.assertIn("'role', 'status'", search)
+        self.assertIn("'aria-live', 'polite'", search)
+        self.assertIn("'aria-atomic', 'true'", search)
 
         md_content = (SITE_DIR / "src/components/MarkdownContent.astro").read_text(encoding="utf-8")
         self.assertIn("sl-table-scroll", md_content)
@@ -238,7 +279,9 @@ class TestSiteDependenciesAndSource(unittest.TestCase):
         self.assertIn("data-a11y-scroll", index_astro)
 
         handbook_md = (SITE_DIR / "src/content/docs/handbook/index.md").read_text(encoding="utf-8")
-        self.assertIn('role="img"', handbook_md)
+        self.assertIn('class="pipeline-diagram-scroll"', handbook_md)
+        self.assertIn('tabindex="0"', handbook_md)
+        self.assertIn('role="region"', handbook_md)
         self.assertIn("aria-label=", handbook_md)
         self.assertIn('<pre aria-hidden="true">', handbook_md)
         self.assertIn("<figcaption>", handbook_md)
@@ -256,11 +299,40 @@ class TestSiteBuiltHtml(unittest.TestCase):
             if "pipeline-diagram" in f.get("class", "").split()
         ]
         self.assertEqual(len(diagram_figs), 1)
-        self.assertEqual(diagram_figs[0].get("role"), "img")
-        self.assertGreater(len(diagram_figs[0].get("aria-label", "").strip()), 20)
+        self.assertEqual(len(inspector.diagram_scrolls), 1)
+        scroll = inspector.diagram_scrolls[0]
+        self.assertEqual(scroll.get("tabindex"), "0")
+        self.assertEqual(scroll.get("role"), "region")
+        self.assertGreater(len(scroll.get("aria-label", "").strip()), 20)
         self.assertGreaterEqual(inspector.figcaptions, 1)
         hidden_pres = [p for p in inspector.pres if p.get("aria-hidden") == "true"]
         self.assertEqual(len(hidden_pres), 1)
+
+    def test_built_assets_preserve_contrast_scroll_and_live_region(self) -> None:
+        css_assets = list((DIST_DIR / "_astro").glob("*.css"))
+        combined_css = "\n".join(p.read_text(encoding="utf-8") for p in css_assets)
+        self.assertRegex(combined_css, r"--sl-color-text-invert\s*:\s*#09090b")
+        self.assertRegex(
+            combined_css, r"\.sl-table-scroll\s+table\s*\{[^}]*display\s*:\s*table"
+        )
+        self.assertRegex(
+            combined_css, r"\.pipeline-diagram-scroll\s*\{[^}]*overflow-x\s*:\s*auto"
+        )
+        self.assertRegex(
+            combined_css,
+            r"\.pagefind-ui__search-input::placeholder\s*\{[^}]*opacity\s*:\s*1",
+        )
+
+        js_assets = list((DIST_DIR / "_astro").glob("*.js"))
+        handbook_html = (DIST_DIR / "handbook/index.html").read_text(encoding="utf-8")
+        combined_js = handbook_html + "\n" + "\n".join(
+            p.read_text(encoding="utf-8") for p in js_assets
+        )
+        self.assertIn("MutationObserver", combined_js)
+        self.assertIn("disconnectedCallback", combined_js)
+        self.assertIn("pagefind-ui__message", combined_js)
+        self.assertIn("aria-live", combined_js)
+        self.assertIn("aria-atomic", combined_js)
 
     def test_all_handbook_pages_tables_code_search_and_logo(self) -> None:
         handbook_pages = sorted((DIST_DIR / "handbook").rglob("index.html"))

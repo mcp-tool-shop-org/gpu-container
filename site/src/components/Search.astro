@@ -67,12 +67,28 @@ if (project.trailingSlash === 'never') dataAttributes['data-strip-trailing-slash
 	import { pagefindUserConfig } from 'virtual:starlight/pagefind-config';
 
 	class SiteSearch extends HTMLElement {
+		#liveRegionObserver?: MutationObserver;
+
 		constructor() {
 			super();
 			const openBtn = this.querySelector<HTMLButtonElement>('button[data-open-modal]')!;
 			const closeBtn = this.querySelector<HTMLButtonElement>('button[data-close-modal]')!;
 			const dialog = this.querySelector('dialog')!;
 			const dialogFrame = this.querySelector('.dialog-frame')!;
+			const searchRoot = this.querySelector('#starlight__search');
+
+			if (searchRoot) {
+				const applyLiveRegionAttrs = () => {
+					for (const msg of searchRoot.querySelectorAll('.pagefind-ui__message')) {
+						if (msg.getAttribute('role') !== 'status') msg.setAttribute('role', 'status');
+						if (msg.getAttribute('aria-live') !== 'polite') msg.setAttribute('aria-live', 'polite');
+						if (msg.getAttribute('aria-atomic') !== 'true') msg.setAttribute('aria-atomic', 'true');
+					}
+				};
+				applyLiveRegionAttrs();
+				this.#liveRegionObserver = new MutationObserver(applyLiveRegionAttrs);
+				this.#liveRegionObserver.observe(searchRoot, { childList: true, subtree: true });
+			}
 
 			/** Close the modal if a user clicks on a link or outside of the modal. */
 			const onClick = (event: MouseEvent) => {
@@ -146,6 +162,11 @@ if (project.trailingSlash === 'never') dataAttributes['data-strip-trailing-slash
 					});
 				});
 			});
+		}
+
+		disconnectedCallback() {
+			this.#liveRegionObserver?.disconnect();
+			this.#liveRegionObserver = undefined;
 		}
 	}
 	customElements.define('site-search', SiteSearch);
@@ -313,12 +334,19 @@ if (project.trailingSlash === 'never') dataAttributes['data-strip-trailing-slash
 
 		#starlight__search .pagefind-ui__search-input {
 			color: var(--sl-color-white);
+			border: 1px solid var(--sl-color-hairline);
 			font-weight: 400;
 			width: calc(100% - var(--sl-search-cancel-space));
 		}
 
+		#starlight__search .pagefind-ui__search-input::placeholder {
+			color: var(--sl-color-gray-3);
+			opacity: 1;
+		}
+
 		#starlight__search input:focus {
 			--pagefind-ui-border: var(--sl-color-accent);
+			border-color: var(--sl-color-accent);
 		}
 
 		#starlight__search .pagefind-ui__search-clear {

@@ -16,12 +16,12 @@
 
   --sl-color-text: #e4e4e7;
   --sl-color-text-accent: #93c5fd;
-  --sl-color-text-invert: #ffffff;
+  --sl-color-text-invert: #09090b;
   --sl-color-bg: #09090b;
   --sl-color-bg-nav: #0c0c0f;
   --sl-color-bg-sidebar: #0c0c0f;
   --sl-color-bg-inline-code: #18181b;
-  --sl-color-bg-accent: #1d4ed8;
+  --sl-color-bg-accent: #93c5fd;
   --sl-color-hairline: #71717a;
   --sl-color-hairline-light: #71717a;
   --sl-color-hairline-shade: #71717a;
@@ -94,30 +94,41 @@ body {
   border-radius: 0.5rem;
 }
 
+.sl-markdown-content .sl-table-scroll table,
 .sl-table-scroll table {
   display: table;
+  overflow: visible;
   width: 100%;
   margin-top: 0;
 }
 
 .sl-table-scroll:focus-visible,
+.pipeline-diagram-scroll:focus-visible,
 .sl-markdown-content pre[role='region']:focus-visible {
   outline: 2px solid var(--sl-color-accent);
   outline-offset: 2px;
 }
 
-/* Accessible pipeline diagram wrapper in handbook/index.md */
+/* Accessible keyboard-scrollable pipeline diagram wrapper in handbook/index.md */
 .pipeline-diagram {
   margin: 1rem 0;
   max-width: 100%;
 }
 
-.pipeline-diagram pre {
+.pipeline-diagram-scroll {
   overflow-x: auto;
   max-width: 100%;
   border: 1px solid var(--sl-color-hairline);
   border-radius: 0.5rem;
   background-color: var(--sl-color-bg-inline-code);
+}
+
+.pipeline-diagram-scroll pre {
+  overflow: visible;
+  width: max-content;
+  min-width: 100%;
+  border: 0;
+  background-color: transparent;
   padding: 0.75rem 1rem;
   margin: 0;
 }
@@ -126,6 +137,27 @@ body {
   margin-top: 0.5rem;
   font-size: var(--sl-text-sm);
   color: var(--sl-color-gray-2);
+}
+
+/* High-contrast Starlight search borders & placeholder (WCAG 2.2 SC 1.4.11 & 1.4.3) */
+site-search dialog,
+#starlight__search .pagefind-ui__search-input {
+  border-color: var(--sl-color-hairline);
+}
+
+@media (min-width: 50rem) {
+  site-search button[data-open-modal] {
+    border-color: var(--sl-color-hairline);
+  }
+}
+
+#starlight__search .pagefind-ui__search-input:focus {
+  border-color: var(--sl-color-accent);
+}
+
+#starlight__search .pagefind-ui__search-input::placeholder {
+  color: var(--sl-color-gray-3);
+  opacity: 1;
 }
 
 /* SC 2.5.8 Minimum 24x24px interactive targets & focus-visible rings */
